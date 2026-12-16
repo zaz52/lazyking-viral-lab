@@ -64,16 +64,19 @@ export default {
       const raw = await req.text();
       if (raw.length > 60000) return json({ error: '请求太大' }, 413);
       let b; try { b = JSON.parse(raw); } catch { return json({ error: 'bad json' }, 400); }
-      let base; try { base = new URL(String(b.base || '')); } catch { return json({ error: '接口地址不对' }, 400); }
+      // 没填自己的接口时用站里默认的贾维斯（Key 在 Worker 密钥 JARVIS_KEY）
+      const useDefault = !b.key;
+      if (useDefault && !(env && env.JARVIS_KEY)) return json({ error: '站里默认出选题还没配置' }, 503);
+      let base; try { base = new URL(String(useDefault ? 'https://jarvisai.to/v1' : b.base || '')); } catch { return json({ error: '接口地址不对' }, 400); }
       const host = base.hostname.toLowerCase();
       const priv = host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal') ||
         /^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(host) ||
         /^172\.(1[6-9]|2\d|3[01])\./.test(host) || host.includes(':');
       if (base.protocol !== 'https:' || priv || base.username || base.password)
         return json({ error: '接口地址须是公网 https（本地接口请先用隧道暴露成公网地址）' }, 400);
-      const model = String(b.model || '').slice(0, 120), prompt = String(b.prompt || '');
+      const model = String(useDefault ? 'gpt-6.1-sol' : b.model || '').slice(0, 120), prompt = String(b.prompt || '');
       if (!model || !prompt) return json({ error: '模型名和内容不能为空' }, 400);
-      const kind = b.kind === 'responses' ? 'responses' : 'chat';
+      const kind = useDefault ? 'responses' : (b.kind === 'responses' ? 'responses' : 'chat');
       const root = base.href.replace(/\/+$/, '').replace(/\/(chat\/completions|responses)$/, '');
       const target = root + (kind === 'responses' ? '/responses' : '/chat/completions');
       const payload = kind === 'responses'
@@ -83,7 +86,7 @@ export default {
       try {
         r = await fetch(target, { method: 'POST',
           headers: { 'content-type': 'application/json',
-            ...(b.key ? { authorization: 'Bearer ' + String(b.key).slice(0, 300) } : {}) },
+            authorization: 'Bearer ' + String(useDefault ? env.JARVIS_KEY : b.key).slice(0, 300) },
           body: JSON.stringify(payload) });
       } catch { return json({ error: '连不上你的接口，检查地址' }, 502); }
       const text = await r.text();
