@@ -4,15 +4,12 @@
 // 公开站防滥用：接口白名单 + 同源校验 + 单 IP 限速；余额接口不对外。
 const API = 'https://api.monid.ai';
 const ALLOW = {
-  'sft': ['/free/youtube/search','/free/tiktok/search','/free/youtube/channel-videos','/free/reddit/subreddit-posts','/free/tiktok/transcript','/free/youtube/comments'],
-  'twitterdata.io': ['/users/tweets'],
-  'anyapi': ['/rednote.search'],
-  'tikhub': ['/api/v1/douyin/search/fetch_general_search_v2'],
+  'sft': ['/free/youtube/search','/free/tiktok/search','/free/youtube/channel-videos','/free/reddit/subreddit-posts','/free/reddit/search','/free/x/search','/free/tiktok/transcript','/free/youtube/comments'],
   'mrscraper': ['/gemini/ask'],
   'cloro': ['/gemini/ask'],
   'openai': ['/v1/image/gpt-image-2.6-sunburst'],
 };
-const PAID = new Set(['twitterdata.io','anyapi','tikhub','mrscraper','cloro','openai']);
+const PAID = new Set(['mrscraper','cloro','openai']);
 const hits = new Map();
 function rateOk(ip, kind, limit, windowMs) {
   const now = Date.now(), k = ip + '|' + kind;
@@ -31,13 +28,30 @@ async function forward(method, path, key, body) {
   return new Response(await r.text(),
     { status: r.status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 }
+async function zeroPrice(endpoint, key) {
+  try {
+    const response = await forward('POST', '/v1/inspect', key, { provider: 'sft', endpoint });
+    if (!response.ok) return false;
+    const meta = await response.json();
+    const price = meta?.price;
+    return meta?.provider === 'sft' && meta.endpoint === endpoint &&
+      price?.type === 'PER_CALL' && price.amount?.currency === 'USD' && price.amount.value === 0;
+  } catch {
+    return false;
+  }
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    // 浏览器同源 GET 通常省略 Origin，轮询使用同源页面地址和 Fetch Metadata。
     const origin = req.headers.get('origin');
-    let originHost = ''; try { originHost = new URL(origin || '').host; } catch {}
-    if (originHost !== url.host) return json({ error: 'forbidden' }, 403);
+    let sameOrigin = origin === url.origin;
+    if (!origin && req.method === 'GET' && req.headers.get('sec-fetch-site') === 'same-origin') {
+      try { sameOrigin = new URL(req.headers.get('referer')).origin === url.origin; } catch {}
+    }
+    if (!sameOrigin) return json({ error: 'forbidden' }, 403);
     const key = (env && env.MONID_KEY || '').trim();
     if (!key) return json({ error: '服务未配置' }, 503);
     const ip = req.headers.get('cf-connecting-ip') || 'unknown';
@@ -46,11 +60,15 @@ export default {
       if (raw.length > 120000) return json({ error: '请求太大' }, 413);
       let b; try { b = JSON.parse(raw); } catch { return json({ error: 'bad json' }, 400); }
       if (typeof b?.provider !== 'string' || typeof b?.endpoint !== 'string') return json({ error: 'bad request' }, 400);
-      if (!(ALLOW[b.provider] || []).includes(b.endpoint)) return json({ error: 'forbidden' }, 403);
+      if (!Object.hasOwn(ALLOW, b.provider) || !ALLOW[b.provider].includes(b.endpoint)) return json({ error: 'forbidden' }, 403);
+      if (PAID.has(b.provider) && b.purpose !== (b.provider === 'openai' ? 'cover' : 'topics'))
+        return json({ error: '请从生成入口发起请求' }, 403);
       if (!rateOk(ip, 'all', 90, 10 * 60 * 1000)) return json({ error: '用的人多，稍等几分钟再试' }, 429);
-      if (PAID.has(b.provider) && !rateOk(ip, 'paid', 16, 10 * 60 * 1000)) return json({ error: '付费对标用得太勤，稍等几分钟' }, 429);
+      if (PAID.has(b.provider) && !rateOk(ip, 'paid', 16, 10 * 60 * 1000)) return json({ error: '生成次数较多，请稍后再试' }, 429);
       if (b.provider === 'openai' && !rateOk(ip, 'cover', 3, 10 * 60 * 1000)) return json({ error: '封面生成太勤，稍等几分钟' }, 429);
       const body = { provider: b.provider, endpoint: b.endpoint };
+      if (b.provider === 'sft' && !(await zeroPrice(b.endpoint, key)))
+        return json({ error: '未能确认接口免费，已跳过本次采集' }, 409);
       if (b.input) body.input = b.input;
       return forward('POST', '/v1/run', key, body);
     }

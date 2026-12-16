@@ -27,42 +27,11 @@ og_b64 = base64.b64encode(open(os.path.join(PUB, "og.png"), "rb").read()).decode
 assert "cloudflareinsights" not in html, "analytics line must be removed before deploy"
 assert "X-Monid-Key" not in html and "Monid API Key" not in html, "key UI must stay removed"
 
-WORKER = (
-    "const HTML=" + json.dumps(html, ensure_ascii=False) + ";\n"
-    "const SAMPLE=" + json.dumps(sample, ensure_ascii=False) + ";\n"
-    "const OG_B64=" + json.dumps(og_b64) + ";\n"
-    r"""
-const API='https://api.monid.ai';
-// Only the exact calls this page makes. Anything else is refused, so the
-// owner's key cannot be borrowed for arbitrary Monid endpoints.
-const ALLOW={
-  'sft':['/free/youtube/search','/free/tiktok/search','/free/youtube/channel-videos','/free/reddit/subreddit-posts','/free/tiktok/transcript','/free/youtube/comments'],
-  'twitterdata.io':['/users/tweets'],
-  'anyapi':['/rednote.search'],
-  'tikhub':['/api/v1/douyin/search/fetch_general_search_v2'],
-  'mrscraper':['/gemini/ask'],
-  'cloro':['/gemini/ask'],
-  'openai':['/v1/image/gpt-image-2.6-sunburst'],
-};
-const PAID=new Set(['twitterdata.io','anyapi','tikhub','mrscraper','cloro','openai']);
-// Per-IP sliding window (per isolate; approximate, stops casual abuse).
-const hits=new Map();
-function rateOk(ip,kind,limit,windowMs){
-  const now=Date.now(),k=ip+'|'+kind;
-  let a=(hits.get(k)||[]).filter(t=>now-t<windowMs);
-  if(a.length>=limit){hits.set(k,a);return false}
-  a.push(now);hits.set(k,a);
-  if(hits.size>5000)hits.clear();
-  return true;
-}
-const json=(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}});
-async function forward(method,path,key,body){
-  const r=await fetch(API+path,{method,headers:{authorization:`Bearer ${key}`,'content-type':'application/json','user-agent':'viral-topic-workbench/1.0'},body:body?JSON.stringify(body):undefined});
-  const text=await r.text();
-  return new Response(text,{status:r.status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}});
-}
-export default { async fetch(req,env){
-  const url=new URL(req.url);
+# Embed the same handler used by Wrangler, including the live price check.
+handler = open(os.path.join(ROOT, "app", "worker.js"), encoding="utf-8").read()
+asset_line = "if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);"
+assert handler.count(asset_line) == 1
+assets = r"""
   if(url.pathname==='/'||url.pathname==='/index.html')
     return new Response(HTML,{headers:{'content-type':'text/html; charset=utf-8','cache-control':'public, max-age=60','x-content-type-options':'nosniff'}});
   if(url.pathname==='/sample.json')
@@ -73,41 +42,12 @@ export default { async fetch(req,env){
     return new Response(bytes,{headers:{'content-type':'image/png','cache-control':'public, max-age=86400'}});
   }
   if(!url.pathname.startsWith('/api/')) return new Response('404 Not Found',{status:404});
-  // Same-origin only: the page itself, not scripts borrowing the key.
-  const origin=req.headers.get('origin');
-  let originHost=''; try{originHost=new URL(origin||'').host}catch{}
-  if(originHost!==url.host) return json({error:'forbidden'},403);
-  const key=(env&&env.MONID_KEY||'').trim();
-  if(!key) return json({error:'服务未配置'},503);
-  const ip=req.headers.get('cf-connecting-ip')||'unknown';
-  if(url.pathname==='/api/start'&&req.method==='POST'){
-    const raw=await req.text();
-    if(raw.length>120000) return json({error:'请求太大'},413);
-    let b; try{b=JSON.parse(raw)}catch{return json({error:'bad json'},400)}
-    if(typeof b?.provider!=='string'||typeof b?.endpoint!=='string') return json({error:'bad request'},400);
-    if(!(ALLOW[b.provider]||[]).includes(b.endpoint)) return json({error:'forbidden'},403);
-    if(!rateOk(ip,'all',90,10*60*1000)) return json({error:'用的人多，稍等几分钟再试'},429);
-    if(PAID.has(b.provider)&&!rateOk(ip,'paid',16,10*60*1000)) return json({error:'付费对标用得太勤，稍等几分钟'},429);
-    if(b.provider==='openai'&&!rateOk(ip,'cover',3,10*60*1000)) return json({error:'封面生成太勤，稍等几分钟'},429);
-    const body={provider:b.provider,endpoint:b.endpoint};
-    if(b.input)body.input=b.input;
-    return forward('POST','/v1/run',key,body);
-  }
-  const m=url.pathname.match(/^\/api\/runs\/([A-Za-z0-9_-]{6,64})$/);
-  if(m&&req.method==='GET'){
-    if(!rateOk(ip,'poll',600,10*60*1000)) return json({error:'too many'},429);
-    return forward('GET',`/v1/runs/${m[1]}`,key);
-  }
-  if(url.pathname==='/api/file'&&req.method==='GET'){
-    let u; try{u=new URL(url.searchParams.get('u')||'')}catch{return json({error:'bad url'},400)}
-    const h=u.hostname;
-    if(u.protocol!=='https:'||!(h==='sfs.monid.ai'||(h.startsWith('sfs.')&&h.endsWith('.monid.ai')))) return json({error:'forbidden'},403);
-    const r=await fetch(u.toString());
-    return new Response(r.body,{status:r.status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}});
-  }
-  return json({error:'not found'},404);
-} };
 """
+WORKER = (
+    "const HTML=" + json.dumps(html, ensure_ascii=False) + ";\n"
+    "const SAMPLE=" + json.dumps(sample, ensure_ascii=False) + ";\n"
+    "const OG_B64=" + json.dumps(og_b64) + ";\n"
+    + handler.replace(asset_line, assets)
 )
 
 

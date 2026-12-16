@@ -1,5 +1,14 @@
 # 爆款选题工作台（topic.lyyhome.cv）
 
+## 2026-12-16 免费采集更新
+
+- YouTube、TikTok、Reddit 和 X 从 Monid 的 sft 接口采集。Worker 每次提交前检查零美元单价。X 使用公开索引，按 @账号 搜索时过滤作者，结果可能不完整。
+- 展开「导入公开作品」可粘贴小红书和抖音的标题与链接，或多选本地技能生成的 `*-free-*.json` 和本站导出文件。单个文件最大 4 MB。仅导入时在浏览器内处理，生成选题时会将摘要发送给模型服务。
+- 采集接口和模型生成分别管理。站长密钥保存在 Worker 的 `MONID_KEY`。点击生成选题、封面仍会使用站长的模型服务额度。
+- 云端内嵌发布和 Wrangler 部署共用 `app/worker.js`。仓库的 `app/public/og.png` 沿用原站分享图。更新后可用 `node --test scripts/free-collection.test.mjs` 检查采集白名单和零报价限制。
+
+## 初版部署记录
+
 2026-12-16 按 Songyu 要求部署，同日晚改版。来源：github.com/lonely-dance-lab/viral-topic-distill（MIT，LICENSE 在本目录）。
 
 - 线上：https://topic.lyyhome.cv/ ，Cloudflare Worker `viral-topic-workbench`，根域名 lyyhome.cv 未动。
