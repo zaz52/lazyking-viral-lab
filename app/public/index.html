@@ -387,8 +387,8 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
 .import-grid label{display:flex;justify-content:space-between;flex-wrap:wrap}
 #import-status{color:var(--blue)}
 #clear-files{color:var(--mute)}
-.nav-gear{width:34px;height:34px;border:0;border-radius:50%;background:rgba(0,0,0,.05);display:grid;place-items:center;cursor:pointer;flex:none}
-.nav-gear:hover{background:rgba(0,0,0,.09)}
+.nav-gear{height:34px;padding:0 14px;border:1px solid rgba(0,113,227,.45);border-radius:980px;background:rgba(0,113,227,.08);color:var(--blue);display:inline-flex;align-items:center;gap:6px;cursor:pointer;flex:none;font:inherit;font-size:13px;font-weight:600}
+.nav-gear:hover{background:rgba(0,113,227,.16)}
 .modal-mask{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.32);backdrop-filter:blur(6px);display:grid;place-items:center;padding:18px}
 .modal-mask.hidden{display:none}
 .modal-card{width:min(640px,100%);max-height:88vh;overflow:auto;background:rgba(255,255,255,.92);backdrop-filter:blur(20px);border:1px solid rgba(0,0,0,.08);border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.18);padding:24px 26px}
@@ -414,7 +414,8 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
     </nav>
     <span class="nav-pill"><i class="live-dot"></i>每小时 50 次 · 免费开放</span>
     <button class="nav-gear" id="llm-open" type="button" aria-label="模型接口设置" title="模型接口设置">
-      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#1d1d1f" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>
+      <span>模型设置</span>
     </button>
     <a class="nav-avatar" href="https://x.com/ailyy888" target="_blank" rel="noopener" aria-label="站长 X @ailyy888">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#1d1d1f" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.4 4.2-5 7.5-5s6.1 1.6 7.5 5"/></svg>
@@ -439,6 +440,19 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
       </div>
       <p class="import-note" id="llm-status" role="status"></p>
 
+    <div class="modal-head" style="margin-top:22px"><h2>出图接口（自动出封面）</h2></div>
+    <p class="import-note" style="margin-top:0">默认是虾蹬的地址和模型，你只需要填 Key。出选题后会自动给每条选题出一张封面。Key 同样只存本机浏览器。</p>
+    <div class="import-grid">
+      <div class="f"><label for="imgbase">出图接口地址</label>
+        <input class="in" id="imgbase" type="text" value="https://ai01.teleapi.top/draw-api/v1"></div>
+      <div class="f"><label for="imgmodel">出图模型名</label>
+        <input class="in" id="imgmodel" type="text" value="agnes-image-2.5-flash"></div>
+      <div class="f"><label for="imgkey">出图 API Key</label>
+        <input class="in" id="imgkey" type="password" placeholder="填虾蹬的 Key（只存本机浏览器）"></div>
+      <div class="f"><label for="imgauto">自动出封面</label>
+        <select class="in" id="imgauto"><option value="1">出选题后自动给每条出封面</option><option value="0">不自动，点「出封面」才出</option></select></div>
+    </div>
+    <p class="import-note" id="img-status" role="status"></p>
     <div class="import-actions"><button class="btn" id="llm-save" type="button" style="height:38px;padding:0 22px;font-size:14px">保存</button></div>
   </div>
 </div>
@@ -586,7 +600,15 @@ llmCfg();
 $('#llm-open').addEventListener('click',()=>{$('#llm-mask').classList.remove('hidden')});
 const llmClose=()=>{$('#llm-mask').classList.add('hidden')};
 $('#llm-close').addEventListener('click',llmClose);
-$('#llm-save').addEventListener('click',()=>{llmCfg();llmClose()});
+$('#llm-save').addEventListener('click',()=>{llmCfg();imgCfg();llmClose()});
+try{const I=JSON.parse(localStorage.getItem('vt-img')||'{}');
+  for(const id of ['imgbase','imgmodel','imgkey','imgauto'])if(I[id])$('#'+id).value=I[id];}catch{}
+function imgCfg(){const c={base:$('#imgbase').value.trim(),model:$('#imgmodel').value.trim(),key:$('#imgkey').value.trim(),auto:$('#imgauto').value};
+  localStorage.setItem('vt-img',JSON.stringify(c));
+  $('#img-status').textContent=c.base&&c.model&&c.key?'封面将用你的出图接口：'+c.model:'没填出图 Key，封面用站里默认的（按次花站长余额）';
+  return c}
+for(const id of ['imgbase','imgmodel','imgkey','imgauto'])$('#'+id).addEventListener('input',imgCfg);
+imgCfg();
 $('#llm-mask').addEventListener('click',e=>{if(e.target.id==='llm-mask')llmClose()});
 
 // ---------- 调用计划 ----------
@@ -894,8 +916,17 @@ async function genCv(i){
   if(!prompt){m.textContent='先写画面描述';return}
   el.dataset.busy='1';b.disabled=true;m.textContent='生成中，大约 30 秒…';
   total=D.runs.length+1;doneN=D.runs.length;$('#prog').classList.remove('hidden');
-  const o=await call(`出封面 ${i+1}（GPT Image 2.6 Sunburst）`,'openai','/v1/image/gpt-image-2.6-sunburst',{body:{prompt,size:CV[r][0],quality:'medium'}},true);
-  const u=imgUrl(o);
+  const ic=imgCfg();let u='';
+  if(ic.base&&ic.model&&ic.key){
+    const sz={'16:9':'16*9','9:16':'9*16','3:4':'9*16','4:3':'16*9','1:1':'1*1','2.35:1':'16*9','5:2':'16*9'}[r]||'9*16';
+    const rr=await api('/api/img',{method:'POST',body:JSON.stringify({...ic,prompt,size:sz})});
+    if(rr.status===200&&rr.j?.url){u=rr.j.url;D.runs.push({label:'出封面（自带接口）',ok:true,cost:0})}
+    else D.runs.push({label:'出封面（自带接口）',ok:false,cost:0,err:rr.j?.error||rr.status});
+    doneN++;stat();
+  }else{
+    const o=await call(`出封面 ${i+1}（GPT Image 2.6 Sunburst）`,'openai','/v1/image/gpt-image-2.6-sunburst',{body:{prompt,size:CV[r][0],quality:'medium'}},true);
+    u=imgUrl(o);
+  }
   if(u){el.querySelector('.cvo').insertAdjacentHTML('afterbegin',`<div><a class="cvi" href="${esc(u)}" target="_blank" rel="noopener" style="aspect-ratio:${r.replace(':','/')}"><img src="${esc(u)}" alt="选题 ${i+1} 的封面"></a><button class="mini cv-dl" type="button" data-u="${esc(u)}" data-n="封面-${i+1}-${r.replace(':','x')}.png" style="margin-top:6px">下载</button></div>`);m.textContent='生成好了。图片链接 1 小时后失效，喜欢就先下载'}
   else{const last=D.runs[D.runs.length-1];m.textContent='没生成成功'+(last&&!last.ok?'：'+zh(last.err||''):'，可以再点一次')}
   delete el.dataset.busy;b.disabled=false}
@@ -929,7 +960,13 @@ $('#gen').addEventListener('click',async()=>{
   if(!TOPICS.length&&!(lc.base&&lc.model)&&!D.runs.at(-1)?.uncertain){o=await call('出选题（Gemini · cloro，备用）','cloro','/gemini/ask',{body:{prompt,country:'US'}},true);TOPICS=parseTopics(answerOf(o))}
   $('#topicNote').textContent='根据这次搜集的数据生成，每条都带依据';
   if(!TOPICS.length){$('#topics').innerHTML='';const last=D.runs[D.runs.length-1];$('#topicErr').innerHTML=`<div class="err-box">没能出选题，可以再点一次。${last&&!last.ok?'接口返回：'+esc(zh(last.err||'')):''}</div>`}
-  else showTopics();
+  else{showTopics();
+    const ic=imgCfg();
+    if(ic.auto==='1'&&ic.base&&ic.model&&ic.key){
+      $('#topicNote').textContent='选题好了，正在自动给每条出封面（虾蹬出图，一张几十秒）…';
+      for(let i=0;i<TOPICS.length;i++){openCv(i);await genCv(i)}
+      $('#topicNote').textContent='选题和封面都好了，图片链接 1 小时后失效，喜欢就先下载';
+    }}
   busy=false;$('#gen').disabled=false;plan();
 });
 $('#copy').addEventListener('click',async()=>{const md=`# 选题清单（${new Date().toLocaleDateString()}）\n\n`+TOPICS.map((x,i)=>`${i+1}. **${x.t}**（${x.fmt||''}）\n   ${x.why}`).join('\n');

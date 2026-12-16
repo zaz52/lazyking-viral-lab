@@ -112,6 +112,39 @@ export default {
           .map(x => x.text).join('') || j.output_text || ''; } catch {} }
       return out ? json({ text: out }) : json({ error: '接口没返回内容' }, 502);
     }
+
+    // 自带出图接口（如虾蹬）：访客填自己的 OpenAI 兼容生图接口，Key 只转发不保存。
+    if (url.pathname === '/api/img' && req.method === 'POST') {
+      const ip0 = req.headers.get('cf-connecting-ip') || 'unknown';
+      if (!rateOk(ip0, 'img', 40, 10 * 60 * 1000)) return json({ error: '出图太勤，稍等几分钟' }, 429);
+      const raw = await req.text();
+      if (raw.length > 20000) return json({ error: '请求太大' }, 413);
+      let b; try { b = JSON.parse(raw); } catch { return json({ error: 'bad json' }, 400); }
+      let base; try { base = new URL(String(b.base || '')); } catch { return json({ error: '出图接口地址不对' }, 400); }
+      const host = base.hostname.toLowerCase();
+      const priv = host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal') ||
+        /^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(host) ||
+        /^172\.(1[6-9]|2\d|3[01])\./.test(host) || host.includes(':');
+      if (base.protocol !== 'https:' || priv || base.username || base.password)
+        return json({ error: '出图接口地址须是公网 https' }, 400);
+      const model = String(b.model || '').slice(0, 120), prompt = String(b.prompt || '').slice(0, 2000);
+      if (!model || !prompt) return json({ error: '模型名和画面描述不能为空' }, 400);
+      const root = base.href.replace(/\/+$/, '').replace(/\/images\/generations$/, '');
+      let r;
+      try {
+        r = await fetch(root + '/images/generations', { method: 'POST',
+          headers: { 'content-type': 'application/json',
+            ...(b.key ? { authorization: 'Bearer ' + String(b.key).slice(0, 300) } : {}) },
+          body: JSON.stringify({ model, prompt, size: String(b.size || '9*16').slice(0, 20), n: 1 }) });
+      } catch { return json({ error: '连不上出图接口，检查地址' }, 502); }
+      const text = await r.text();
+      if (!r.ok) return json({ error: '出图接口返回 ' + r.status + '：' + text.slice(0, 200) }, 502);
+      let j; try { j = JSON.parse(text); } catch { return json({ error: '出图接口返回不是 JSON' }, 502); }
+      const d = j.data?.[0] || {};
+      if (d.url) return json({ url: d.url });
+      if (d.b64_json) return json({ url: 'data:image/png;base64,' + d.b64_json });
+      return json({ error: '出图接口没返回图片' }, 502);
+    }
     const key = (env && env.MONID_KEY || '').trim();
     if (!key) return json({ error: '服务未配置' }, 503);
     const ip = req.headers.get('cf-connecting-ip') || 'unknown';
