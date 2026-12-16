@@ -441,7 +441,7 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
       <p class="import-note" id="llm-status" role="status"></p>
 
     <div class="modal-head" style="margin-top:22px"><h2>出图接口（自动出封面）</h2></div>
-    <p class="import-note" style="margin-top:0">默认是虾蹬的地址和模型，你只需要填 Key。出选题后会自动给每条选题出一张封面。Key 同样只存本机浏览器。</p>
+    <p class="import-note" style="margin-top:0">不填就用站里默认的虾蹬出图，谁都能用。有自己的出图接口就填下面，填了优先用你的。Key 只存本机浏览器。</p>
     <div class="import-grid">
       <div class="f"><label for="imgbase">出图接口地址</label>
         <input class="in" id="imgbase" type="text" value="https://ai01.teleapi.top/draw-api/v1"></div>
@@ -605,7 +605,7 @@ try{const I=JSON.parse(localStorage.getItem('vt-img')||'{}');
   for(const id of ['imgbase','imgmodel','imgkey','imgauto'])if(I[id])$('#'+id).value=I[id];}catch{}
 function imgCfg(){const c={base:$('#imgbase').value.trim(),model:$('#imgmodel').value.trim(),key:$('#imgkey').value.trim(),auto:$('#imgauto').value};
   localStorage.setItem('vt-img',JSON.stringify(c));
-  $('#img-status').textContent=c.base&&c.model&&c.key?'封面将用你的出图接口：'+c.model:'没填出图 Key，封面用站里默认的（按次花站长余额）';
+  $('#img-status').textContent=c.base&&c.model&&c.key?'封面将用你的出图接口：'+c.model:'封面用站里默认的虾蹬出图';
   return c}
 for(const id of ['imgbase','imgmodel','imgkey','imgauto'])$('#'+id).addEventListener('input',imgCfg);
 imgCfg();
@@ -917,7 +917,7 @@ async function genCv(i){
   el.dataset.busy='1';b.disabled=true;m.textContent='生成中，大约 30 秒…';
   total=D.runs.length+1;doneN=D.runs.length;$('#prog').classList.remove('hidden');
   const ic=imgCfg();let u='';
-  if(ic.base&&ic.model&&ic.key){
+  if(true){
     const sz={'16:9':'16*9','9:16':'9*16','3:4':'9*16','4:3':'16*9','1:1':'1*1','2.35:1':'16*9','5:2':'16*9'}[r]||'9*16';
     const rr=await api('/api/img',{method:'POST',body:JSON.stringify({...ic,prompt,size:sz})});
     if(rr.status===200&&rr.j?.url){u=rr.j.url;D.runs.push({label:'出封面（自带接口）',ok:true,cost:0})}
@@ -962,7 +962,7 @@ $('#gen').addEventListener('click',async()=>{
   if(!TOPICS.length){$('#topics').innerHTML='';const last=D.runs[D.runs.length-1];$('#topicErr').innerHTML=`<div class="err-box">没能出选题，可以再点一次。${last&&!last.ok?'接口返回：'+esc(zh(last.err||'')):''}</div>`}
   else{showTopics();
     const ic=imgCfg();
-    if(ic.auto==='1'&&ic.base&&ic.model&&ic.key){
+    if(ic.auto==='1'){
       $('#topicNote').textContent='选题好了，正在自动给每条出封面（虾蹬出图，一张几十秒）…';
       for(let i=0;i<TOPICS.length;i++){openCv(i);await genCv(i)}
       $('#topicNote').textContent='选题和封面都好了，图片链接 1 小时后失效，喜欢就先下载';

@@ -120,21 +120,24 @@ export default {
       const raw = await req.text();
       if (raw.length > 20000) return json({ error: '请求太大' }, 413);
       let b; try { b = JSON.parse(raw); } catch { return json({ error: 'bad json' }, 400); }
-      let base; try { base = new URL(String(b.base || '')); } catch { return json({ error: '出图接口地址不对' }, 400); }
+      // 没填自己的接口时用站里默认的虾蹬（Key 在 Worker 密钥 XIADENG_KEY）
+      const useDefault = !b.key;
+      if (useDefault && !(env && env.XIADENG_KEY)) return json({ error: '站里默认出图还没配置' }, 503);
+      let base; try { base = new URL(String(useDefault ? 'https://ai01.teleapi.top/draw-api/v1' : b.base || '')); } catch { return json({ error: '出图接口地址不对' }, 400); }
       const host = base.hostname.toLowerCase();
       const priv = host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal') ||
         /^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(host) ||
         /^172\.(1[6-9]|2\d|3[01])\./.test(host) || host.includes(':');
       if (base.protocol !== 'https:' || priv || base.username || base.password)
         return json({ error: '出图接口地址须是公网 https' }, 400);
-      const model = String(b.model || '').slice(0, 120), prompt = String(b.prompt || '').slice(0, 2000);
+      const model = String(useDefault ? 'agnes-image-2.5-flash' : b.model || '').slice(0, 120), prompt = String(b.prompt || '').slice(0, 2000);
       if (!model || !prompt) return json({ error: '模型名和画面描述不能为空' }, 400);
       const root = base.href.replace(/\/+$/, '').replace(/\/images\/generations$/, '');
       let r;
       try {
         r = await fetch(root + '/images/generations', { method: 'POST',
           headers: { 'content-type': 'application/json',
-            ...(b.key ? { authorization: 'Bearer ' + String(b.key).slice(0, 300) } : {}) },
+            authorization: 'Bearer ' + String(useDefault ? env.XIADENG_KEY : b.key).slice(0, 300) },
           body: JSON.stringify({ model, prompt, size: String(b.size || '9*16').slice(0, 20), n: 1 }) });
       } catch { return json({ error: '连不上出图接口，检查地址' }, 502); }
       const text = await r.text();
