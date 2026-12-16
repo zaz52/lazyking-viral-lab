@@ -434,6 +434,15 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
 .empty-result .tabs span{padding:7px 14px;border-radius:980px;background:#f5f5f7;font-size:14px}
 .form-foot{flex-direction:column;align-items:stretch;gap:12px}
 .form-foot .btn{width:100%}
+.kw-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.kw-chip{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border-radius:980px;background:#eef4ff;color:var(--blue);font-size:13px}
+.kw-chip button{border:0;background:none;color:inherit;cursor:pointer;padding:0;font-size:13px}
+.kw-add{display:flex;gap:8px;margin-top:8px}
+.kw-add .in{flex:1}
+.hot-words{display:flex;flex-wrap:wrap;gap:8px}
+.hot-word{border:1px solid var(--line);background:#fff;border-radius:14px;padding:8px 12px;cursor:pointer;text-align:left}
+.hot-word b{font-size:15px}
+.hot-word small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 .layout .form-card{min-width:0}
 @media(max-width:900px){.flow{flex-wrap:wrap}}
 </style></style>
@@ -516,7 +525,9 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
       <div class="f"><label for="me">我的定位（出选题时参考）</label>
         <div class="in-wrap"><svg class="in-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#86868b" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input class="in has-ic" id="me" type="text" placeholder="例：我做 AI 视频教程，发 X 和小红书"></div></div>
       <div class="f"><label for="kw">赛道关键词 · YouTube &amp; TikTok 联搜</label>
-        <input class="in" id="kw" type="text" placeholder="AI video, AI tools"></div>
+        <input class="in" id="kw" type="text" placeholder="AI video, AI tools">
+        <div class="kw-chips" id="kwChips"></div>
+        <div class="kw-add"><input class="in" id="kwAdd" type="text" placeholder="自己加关键词，回车添加"><button class="mini" id="kwAddBtn" type="button">+ 添加</button></div></div>
     </div>
 
     <details class="import-box" id="more-src">
@@ -613,6 +624,10 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
       <div id="anaErr"></div><div class="topics" id="anas"></div>
     </div>
 
+    <div class="card" id="hotCard">
+      <div class="card-h"><h2>关键词热度</h2><span class="note">这次搜集的标题里，哪些词出现最多、带的数据最高，点一下加进搜索词</span></div>
+      <div class="hot-words" id="hotWords"><p class="empty">搜集后统计</p></div>
+    </div>
     <div class="card">
       <div class="card-h"><h2>各平台热度</h2><span class="note">点卡片切换下面的列表</span></div>
       <div class="ov" id="ov"></div>
@@ -899,8 +914,32 @@ function render(){
       <span class="spark">${bars.map(x=>`<i style="height:${val(k,x)==null?0:Math.max(6,val(k,x)/Math.max(1,top)*100)}%;background:${P[k][1]}"></i>`).join('')}</span></button>`}).join(''):'<p class="empty" style="grid-column:1/-1">数据回来后显示在这里</p>';
   if(!D[cur].length&&ks.length)cur=ks[0];
   $('#ov').querySelectorAll('.ovc').forEach(b=>b.classList.toggle('on',b.dataset.k===cur));
-  renderList();
+  renderList();renderHot();
 }
+function kwList(){return $('#kw').value.split(/[,，]/).map(x=>x.trim()).filter(Boolean)}
+function renderChips(){$('#kwChips').innerHTML=kwList().map((w,i)=>`<span class="kw-chip">${esc(w)}<button type="button" data-i="${i}" aria-label="删">✕</button></span>`).join('')}
+$('#kwChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=kwList();a.splice(+b.dataset.i,1);$('#kw').value=a.join(', ');renderChips();plan()});
+function addKw(w){w=(w||'').trim();if(!w)return;const a=kwList();if(!a.includes(w))a.push(w);$('#kw').value=a.join(', ');renderChips();plan()}
+$('#kwAddBtn').addEventListener('click',()=>{addKw($('#kwAdd').value);$('#kwAdd').value=''});
+$('#kwAdd').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addKw($('#kwAdd').value);$('#kwAdd').value=''}});
+$('#kw').addEventListener('input',renderChips);
+function renderHot(){
+  const items=Object.keys(P).flatMap(k=>(D[k]||[]).map(x=>({t:x.title||x.t||'',v:val(k,x)||0})));
+  if(!items.length)return;
+  const stop=new Set(['的','了','是','我','你','他','她','这','那','和','与','在','有','不','就','都','也','还','很','把','被','让','给','到','从','个','们','么','吗','呢','啊','一','二','三']);
+  const stat=new Map();
+  for(const it of items){
+    const words=new Set();
+    for(const m of it.t.matchAll(/[A-Za-z][A-Za-z0-9+#.-]{1,}/g))words.add(m[0].toLowerCase());
+    const zh=it.t.replace(/[^\u4e00-\u9fff]/g,'');
+    for(let i=0;i<zh.length-1;i++){const w=zh.slice(i,i+2);if(!stop.has(w[0])&&!stop.has(w[1]))words.add(w)}
+    for(const w of words){const o=stat.get(w)||{n:0,sum:0};o.n++;o.sum+=it.v;stat.set(w,o)}
+  }
+  const top=[...stat.entries()].filter(([,o])=>o.n>=2).sort((a,b)=>b[1].n-a[1].n||b[1].sum-a[1].sum).slice(0,18);
+  $('#hotWords').innerHTML=top.length?top.map(([w,o])=>`<button class="hot-word" type="button" data-w="${esc(w)}"><b>${esc(w)}</b><small>出现 ${o.n} 次 · 合计热度 ${fmt(o.sum)}</small></button>`).join(''):'<p class="empty">数据太少，统计不出来</p>';
+}
+$('#hotWords').addEventListener('click',e=>{const b=e.target.closest('.hot-word');if(b){addKw(b.dataset.w);toast('已加进搜索词：'+b.dataset.w)}});
+renderChips();
 $('#ov').addEventListener('click',e=>{const b=e.target.closest('.ovc');if(b){cur=b.dataset.k;render()}});
 const GR={yt:['#ff3b5c','#a3001b'],ch:['#4d66ff','#0b1f9c'],tt:['#1fd1d6','#0b0f19'],xhs:['#ff5a6e','#b3001b'],dy:['#fe2c55','#161823']};
 const img=u=>u?`<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.vc').classList.add('noimg');this.remove()">`:'';
