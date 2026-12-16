@@ -444,13 +444,17 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
     </div>
 
     <details class="import-box" id="paid-collect">
-      <summary>自动抓取小红书、抖音<span class="tag paid">按次付费</span><span class="import-hint">填关键词，点开始搜集自动抓</span></summary>
-      <p class="import-note">每搜一个关键词扣站长余额约 1 美分，抓到的是站内搜索的爆款作品。不想花钱就用下面免费的手动导入。</p>
+      <summary>自动抓取小红书、抖音<span class="tag paid">按次付费</span><span class="import-hint">填关键词搜爆款，或填博主主页抓全部作品</span></summary>
+      <p class="import-note">关键词搜爆款：每搜一个约扣站长余额 1 美分。博主全部作品：填主页链接或 ID，自动翻页抓完（最多 300 条），每页约 0.6 美分。不想花钱就用下面免费的手动导入。</p>
       <div class="import-grid">
         <div class="f"><label for="xhsq">小红书关键词</label>
           <input class="in" id="xhsq" type="text" placeholder="AI视频教程"></div>
         <div class="f"><label for="dyq">抖音关键词</label>
           <input class="in" id="dyq" type="text" placeholder="AI视频教程"></div>
+        <div class="f"><label for="xhsauthor">小红书博主主页链接或 ID（抓全部作品）</label>
+          <input class="in" id="xhsauthor" type="text" placeholder="https://www.xiaohongshu.com/user/profile/…"></div>
+        <div class="f"><label for="dyauthor">抖音博主主页链接或 ID（抓全部作品）</label>
+          <input class="in" id="dyauthor" type="text" placeholder="https://www.douyin.com/user/MS4w…"></div>
       </div>
     </details>
 
@@ -530,7 +534,7 @@ const rows=o=>{if(Array.isArray(o)&&o.length&&typeof o[0]==='object')return o;if
 const handleOf=v=>{const a=v.author;return a&&typeof a==='object'?(a.handle||a.displayName||''):(v.channel?.name||a||'')};
 
 // ---------- 表单记忆：Key 只有勾选「记住」才存 ----------
-const F=['me','kw','range','ch','rd','xu','rq','xhsq','dyq'];
+const F=['me','kw','range','ch','rd','xu','rq','xhsq','dyq','xhsauthor','dyauthor'];
 const saved=JSON.parse(localStorage.getItem('vt-form')||'{}');
 F.forEach(id=>{if(saved[id]!=null)$('#'+id).value=saved[id]});
 if(saved.deep!=null)$('#deep').checked=saved.deep;
@@ -555,6 +559,10 @@ function jobs(){
   });
   list($('#xhsq').value).forEach(q=>J.push({src:'xhs',paid:'collect',label:`小红书搜「${q}」`,provider:'anyapi',endpoint:'/rednote.search',input:{body:{query:q,sort:'general',max_cost_usd:.012}},q}));
   list($('#dyq').value).forEach(q=>J.push({src:'dy',paid:'collect',label:`抖音搜「${q}」`,provider:'tikhub',endpoint:'/api/v1/douyin/search/fetch_general_search_v2',input:{body:{keyword:q,sort_type:'1',content_type:'1',publish_time:'0',filter_duration:'0',cursor:0,search_id:'',backtrace:''}},q}));
+  const xa=$('#xhsauthor').value.trim(),xaid=(xa.match(/user\/profile\/([a-f0-9]{24})/i)||xa.match(/^([a-f0-9]{24})$/i)||[])[1];
+  if(xaid)J.push({src:'xhs',paid:'collect',author:xaid,label:'小红书博主全部作品',provider:'everyinfra',endpoint:'/xiaohongshu/user_posts',input:{body:{user_id:xaid}}});
+  const da=$('#dyauthor').value.trim(),daid=(da.match(/sec_uid=([A-Za-z0-9_-]+)/)||da.match(/douyin\.com\/user\/([A-Za-z0-9_-]+)/)||da.match(/^(MS4w[A-Za-z0-9_-]+)$/)||[])[1];
+  if(daid)J.push({src:'dy',paid:'collect',author:daid,label:'抖音博主全部作品',provider:'anyapi',endpoint:'/douyin.user_posts',input:{body:{secUserId:daid,limit:20,sort:'newest',max_cost_usd:.005}}});
   return {J,deepN:deep&&(kw.length||ch)?(kw.length?3:0)+3:0};
 }
 const hosts={yt:['youtube.com','youtu.be'],ch:['youtube.com','youtu.be'],tt:['tiktok.com'],x:['x.com','twitter.com'],rd:['reddit.com'],xhs:['xiaohongshu.com','xhslink.com'],dy:['douyin.com','iesdouyin.com']};
@@ -701,6 +709,8 @@ function norm(j,o){
     if(t.text)D.x.push({u,title:t.text.replace(/\s+/g,' ').slice(0,200),views:t.views??null,likes:t.likes??null,url,date:(t.postedAt||'').slice(0,10)});
   });
   if(j.src==='xhs')rows(o).forEach(n=>{const url=safeLink('xhs',n.url||`https://www.xiaohongshu.com/explore/${n.noteId||n.id||''}`);if(url&&(n.title||n.description))D.xhs.push({title:(n.title||n.description).slice(0,80),ch:n.authorNickname||n.author_name||'',likes:n.likeCount??n.like_count??null,collects:n.collectCount??n.collect_count??null,comments:n.commentCount??n.comment_count??null,url,thumb:n.image||n.image_url,q:j.q})});
+  if(j.src==='dy')rows(o).forEach(v=>{if(!v.caption&&!v.url)return;const url=safeLink('dy',v.url||`https://www.douyin.com/video/${v.id||''}`);if(!url)return;
+    D.dy.push({title:String(v.caption||'').replace(/#\S+/g,'').trim().slice(0,80),ch:v.authorNickname||'',likes:v.likes??null,collects:v.saves??null,comments:v.comments??null,shares:v.shares??null,dur:v.durationMs?Math.round(v.durationMs/1000):null,url,thumb:v.image||'',date:v.createdUtc?new Date(v.createdUtc*1000).toISOString().slice(0,10):'',q:j.q})});
   if(j.src==='dy')(findKey(o,'business_data')||[]).forEach(b=>{const v=b?.data?.aweme_info||b?.aweme_info;if(!v?.aweme_id)return;const url=safeLink('dy',`https://www.douyin.com/video/${v.aweme_id}`);if(!url)return;const st=v.statistics||{},t=String(v.desc||'').split('\n')[0].trim();
     D.dy.push({title:(t.replace(/#\S+/g,'').trim()||t).slice(0,80),ch:v.author?.nickname||'',likes:st.digg_count??null,collects:st.collect_count??null,comments:st.comment_count??null,shares:st.share_count??null,dur:v.duration?Math.round(v.duration/1000):null,url,thumb:v.video?.cover?.url_list?.[0]||'',date:v.create_time?new Date(v.create_time*1000).toISOString().slice(0,10):'',q:j.q})});
 }
@@ -722,7 +732,14 @@ $('#go').addEventListener('click',async()=>{
     if(!stopped&&!o&&j.src==='ch'){// 频道接口不可用时，改用搜索频道名，只留这个频道自己的视频
       const h=$('#ch').value.trim().replace(/^@/,'');const o2=await call(`频道 ${h}（改用搜索）`,'sft','/free/youtube/search',{body:{query:h,limit:10}});
       if(o2)norm(j,{videos:rows(o2).filter(v=>handleOf(v).toLowerCase().replace(/\s/g,'')===h.toLowerCase())});render();return}
-    norm(j,o);render()}));
+    norm(j,o);render();
+    if(j.author&&o){let out=o,page=1;const seen=new Set(D[j.src].map(x=>x.url));
+      while(page<15){const tok=j.src==='xhs'?out.next_page_token:(out.data?.hasMore?out.data?.nextCursor:null);
+        if(!tok)break;page++;total++;
+        const input=j.src==='xhs'?{body:{user_id:j.author,page_token:tok}}:{body:{secUserId:j.author,limit:20,sort:'newest',cursor:tok,max_cost_usd:.005}};
+        out=await call(j.label+' 第'+page+'页',j.provider,j.endpoint,input,j.paid);
+        if(!out)break;const before=seen.size;norm(j,out);D[j.src].forEach(x=>seen.add(x.url));render();
+        if(seen.size===before)break;}}}));
   ['yt','tt','ch','x','xhs','dy'].forEach(k=>D[k]=dedupe(D[k]).sort((a,b)=>(val(k,b)??-1)-(val(k,a)??-1)));
   D.rd=dedupe(D.rd).sort((a,b)=>b.likes-a.likes);
   if($('#deep').checked&&J.some(j=>['yt','tt','ch'].includes(j.src))&&!stopped){

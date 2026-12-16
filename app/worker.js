@@ -5,13 +5,14 @@
 const API = 'https://api.monid.ai';
 const ALLOW = {
   'sft': ['/free/youtube/search','/free/tiktok/search','/free/youtube/channel-videos','/free/reddit/subreddit-posts','/free/reddit/search','/free/x/search','/free/tiktok/transcript','/free/youtube/comments'],
-  'anyapi': ['/rednote.search'],
+  'anyapi': ['/rednote.search','/douyin.user_posts'],
+  'everyinfra': ['/xiaohongshu/user_posts'],
   'tikhub': ['/api/v1/douyin/search/fetch_general_search_v2'],
   'mrscraper': ['/gemini/ask'],
   'cloro': ['/gemini/ask'],
   'openai': ['/v1/image/gpt-image-2.6-sunburst'],
 };
-const PAID = new Set(['anyapi','tikhub','mrscraper','cloro','openai']);
+const PAID = new Set(['anyapi','tikhub','everyinfra','mrscraper','cloro','openai']);
 const hits = new Map();
 function rateOk(ip, kind, limit, windowMs) {
   const now = Date.now(), k = ip + '|' + kind;
@@ -63,12 +64,12 @@ export default {
       let b; try { b = JSON.parse(raw); } catch { return json({ error: 'bad json' }, 400); }
       if (typeof b?.provider !== 'string' || typeof b?.endpoint !== 'string') return json({ error: 'bad request' }, 400);
       if (!Object.hasOwn(ALLOW, b.provider) || !ALLOW[b.provider].includes(b.endpoint)) return json({ error: 'forbidden' }, 403);
-      const wantPurpose = (b.provider === 'anyapi' || b.provider === 'tikhub') ? 'collect'
+      const wantPurpose = (b.provider === 'anyapi' || b.provider === 'tikhub' || b.provider === 'everyinfra') ? 'collect'
         : b.provider === 'openai' ? 'cover' : 'topics';
       if (PAID.has(b.provider) && b.purpose !== wantPurpose)
         return json({ error: '请从页面入口发起请求' }, 403);
       if (!rateOk(ip, 'all', 90, 10 * 60 * 1000)) return json({ error: '用的人多，稍等几分钟再试' }, 429);
-      if (PAID.has(b.provider) && !rateOk(ip, 'paid', 16, 10 * 60 * 1000)) return json({ error: '生成次数较多，请稍后再试' }, 429);
+      if (PAID.has(b.provider) && !rateOk(ip, 'paid', 40, 10 * 60 * 1000)) return json({ error: '生成次数较多，请稍后再试' }, 429);
       if (b.provider === 'openai' && !rateOk(ip, 'cover', 3, 10 * 60 * 1000)) return json({ error: '封面生成太勤，稍等几分钟' }, 429);
       const body = { provider: b.provider, endpoint: b.endpoint };
       if (b.provider === 'sft' && !(await zeroPrice(b.endpoint, key)))
