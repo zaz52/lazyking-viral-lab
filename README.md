@@ -1,4 +1,4 @@
-# 苍柏爆款实验室 · cangbai-viral-lab
+# 懒大王爆款实验室 · lazyking-viral-lab
 
 线上：**https://topic.lyyhome.cv/** —— 打开就能用，不用注册、不用填 Key。
 站长：[@ailyy888](https://x.com/ailyy888)

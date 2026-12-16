@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>苍柏爆款实验室 · 找对标、拆爆款、出选题、自动封面</title>
+<title>懒大王爆款实验室 · 找对标、拆爆款、出选题、自动封面</title>
 <meta name="description" content="免费开放，打开就能用：一次搜完 YouTube、TikTok、Reddit 爆款，可选 X、小红书、抖音对标，一键生成带数据依据的 10 个选题。">
 <link rel="canonical" href="https://topic.lyyhome.cv/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://topic.lyyhome.cv/">
-<meta property="og:title" content="苍柏爆款实验室 · 找对标、拆爆款、出选题、自动封面">
+<meta property="og:title" content="懒大王爆款实验室 · 找对标、拆爆款、出选题、自动封面">
 <meta property="og:description" content="免费开放，打开就能用：搜集 YouTube、TikTok、Reddit 爆款，一键生成带数据依据的 10 个选题。">
 <meta property="og:image" content="https://topic.lyyhome.cv/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="苍柏爆款实验室 · 找对标、拆爆款、出选题、自动封面">
+<meta name="twitter:title" content="懒大王爆款实验室 · 找对标、拆爆款、出选题、自动封面">
 <meta name="twitter:description" content="免费开放，打开就能用：搜集 YouTube、TikTok、Reddit 爆款，一键生成带数据依据的 10 个选题。">
 <meta name="twitter:image" content="https://topic.lyyhome.cv/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231638ff'/%3E%3Cpath d='M9 22V14M16 22V9M23 22V17' stroke='white' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
@@ -406,14 +406,24 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
 .modal-head h2{margin:0;font-size:19px;letter-spacing:-.01em}
 .modal-x{width:30px;height:30px;border:0;border-radius:50%;background:rgba(0,0,0,.05);cursor:pointer;font-size:13px;color:var(--mute);flex:none}
 @media(max-width:600px){.import-hint{display:none}.import-grid{grid-template-columns:minmax(0,1fr)}}
-</style>
+<style>
+.flow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px auto 22px}
+.flow span{padding:7px 16px;border-radius:980px;background:rgba(255,255,255,.65);border:1px solid var(--line);font-size:14px;color:var(--muted)}
+.flow span.on{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:600}
+.layout{display:grid;grid-template-columns:400px 1fr;gap:20px;align-items:start;max-width:1280px;margin:0 auto}
+.layout .form-card{position:sticky;top:76px}
+.layout #out{min-width:0}
+.ana-bar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.hero{padding-bottom:6px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.layout .form-card{position:static}}
+</style></style>
 </head>
 <body>
 <header class="topnav">
   <div class="nav-in">
-    <a class="nav-brand" href="#top" aria-label="苍柏爆款实验室">
+    <a class="nav-brand" href="#top" aria-label="懒大王爆款实验室">
       <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 26V16M13 26V8M21 26V13M28 26V5" stroke="#0071e3" stroke-width="3.4" stroke-linecap="round" fill="none"/><path d="M4 13 12 7l7 4 8-7" stroke="#0071e3" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
-      <span>苍柏爆款实验室</span>
+      <span>懒大王爆款实验室</span>
     </a>
     <a class="gh" href="https://github.com/lonely-dance-lab/viral-topic-distill" target="_blank" rel="noopener">开源</a>
     <nav class="nav-links" aria-label="主导航">
@@ -474,6 +484,8 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
     <button class="demo-link" id="demo" type="button">先看示例结果 <span aria-hidden="true">›</span></button>
   </section>
 
+  <div class="flow"><span class="on">① 找对标搜集</span><span>② 账号体检 / 拆解爆款</span><span>③ 出选题 + 自动封面</span></div>
+  <div class="layout">
   <section class="form-card" id="workbench" aria-label="搜集设置">
     <div class="plats">
       <span class="plat"><i class="dot" style="background:var(--yt)"></i>YouTube <span class="tag free">免费</span></span>
@@ -551,17 +563,9 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
       <div class="plan" id="plan"></div>
       <button class="btn gen-btn" id="find" type="button">智能找对标</button>
       <button class="btn primary" id="go" type="button">开始搜集</button>
-      <button class="btn gen-btn" id="doctor" type="button" disabled>账号体检</button>
-      <button class="btn gen-btn" id="analyze" type="button" disabled>拆解爆款</button>
-      <button class="btn gen-btn" id="gen" type="button" disabled><span aria-hidden="true">✦</span> 出选题</button>
     </div>
   </section>
 
-  <section class="steps" id="guide" aria-label="使用指南">
-    <div class="step"><span class="k">01</span><h3>填赛道和对标</h3><p>上面填关键词，英文效果更好；对标频道填 YouTube 的 @handle。</p><span class="step-art art1" aria-hidden="true"></span></div>
-    <div class="step"><span class="k">02</span><h3>开始搜集</h3><p>点「开始搜集」，按平台查看结果和导入的作品。</p><span class="step-art art2" aria-hidden="true"></span></div>
-    <div class="step"><span class="k">03</span><h3>出选题</h3><p>点「出选题」，10 个选题带依据生成，还能一键出封面。</p><span class="step-art art3" aria-hidden="true"></span></div>
-  </section>
 
   <section id="out" class="hidden">
     <div class="bar-top">
@@ -569,6 +573,11 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
       <div class="stat" id="stat"></div>
     </div>
     <div class="progress" id="prog"><i></i></div>
+    <div class="ana-bar">
+      <button class="btn gen-btn" id="doctor" type="button" disabled>账号体检</button>
+      <button class="btn gen-btn" id="analyze" type="button" disabled>拆解爆款</button>
+      <button class="btn gen-btn" id="gen" type="button" disabled><span aria-hidden="true">✦</span> 出选题</button>
+    </div>
     <details class="log" id="logBox"><summary id="logSum">调用记录</summary><div class="logs" id="log"></div></details>
 
     <div class="card hidden" id="topicCard">
@@ -593,6 +602,7 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
     </div>
   </section>
 
+  </div>
   <footer class="page-foot">免费开放 · 额度全站共享，每小时 50 次 · 站长 <a href="https://x.com/ailyy888" target="_blank" rel="noopener">@ailyy888</a></footer>
 </main>
 
