@@ -1,20 +1,41 @@
-# 爆款选题工作台（topic.lyyhome.cv）
+# 苍柏爆款实验室 · cangbai-viral-lab
 
-## 2026-12-16 免费采集更新
+线上：**https://topic.lyyhome.cv/** —— 打开就能用，不用注册、不用填 Key。
+站长：[@ailyy888](https://x.com/ailyy888)
 
-- YouTube、TikTok、Reddit 和 X 从 Monid 的 sft 接口采集。Worker 每次提交前检查零美元单价。X 使用公开索引，按 @账号 搜索时过滤作者，结果可能不完整。
-- 展开「导入公开作品」可粘贴小红书和抖音的标题与链接，或多选本地技能生成的 `*-free-*.json` 和本站导出文件。单个文件最大 4 MB。仅导入时在浏览器内处理，生成选题时会将摘要发送给模型服务。
-- 采集接口和模型生成分别管理。站长密钥保存在 Worker 的 `MONID_KEY`。点击生成选题、封面仍会使用站长的模型服务额度。
-- 云端内嵌发布和 Wrangler 部署共用 `app/worker.js`。仓库的 `app/public/og.png` 沿用原站分享图。更新后可用 `node --test scripts/free-collection.test.mjs` 检查采集白名单和零报价限制。
+一个把「找对标 → 拆爆款 → 出选题 → 出封面」串成闭环的自媒体工作台。最初基于 [viral-topic-distill](https://github.com/lonely-dance-lab/viral-topic-distill)（MIT）部署，之后按站长需求长成了现在这样，拆解框架借鉴 [social-account-doctor](https://github.com/JuneYaooo/social-account-doctor)（MIT）。
 
-## 初版部署记录
+## 能干什么
 
-2026-12-16 按 Songyu 要求部署，同日晚改版。来源：github.com/lonely-dance-lab/viral-topic-distill（MIT，LICENSE 在本目录）。
+**搜集**
+- 免费搜 YouTube / TikTok / Reddit / X（X 走公开索引），可读 TikTok 开头字幕和 YouTube 热评
+- 智能找对标：填定位，自动识别赛道 5 维本质（载体/情绪/审美/结构/反差点），生成 6 个搜索词矩阵并行搜
+- 小红书 / 抖音付费抓取：关键词搜，或填博主主页链接直接抓全部作品（自动翻页，最多 300 条）
+- 手动导入：粘贴标题+链接，或上传 JSON 采集文件
 
-- 线上：https://topic.lyyhome.cv/ ，Cloudflare Worker `viral-topic-workbench`，根域名 lyyhome.cv 未动。
-- 部署：`python3 scripts/deploy.py`（静态资源内嵌进 Worker，/api/* 转发 api.monid.ai；metadata 带 keep_bindings secret_text，不会清掉密钥）。
-- Key：站长的 Monid Key 存在 Worker 密钥 `MONID_KEY` 里（Cloudflare secrets API 设置，不进代码、不进界面、访客看不到）。换 Key 用 secrets API 覆盖同名密钥即可，不要写进任何文件。
-- 公开使用（站长定）：谁打开都能用，不用注册不用填 Key。防滥用：/api/start 只放行页面实际用的 provider+endpoint 组合、同源请求才行、单 IP 限速（10 分钟总 90 次、付费 16 次、出封面 3 次）、余额接口不对外。免费额度全站共享（每小时 50 次、每天 200 次）；付费对标/出选题/出封面花的是站长余额，余额 2026-12-16 晚约 $0.91。
-- 界面：2026-12-16 晚先按「突出＋动感」重做（深色渐变左栏、橙粉紫渐变），站长不喜欢，改定苹果官网玻璃简约风；同日晚站长发参考图定版式：顶栏导航＋居中大标题（第二行淡彩渐变）＋宽玻璃表单卡（平台标签、两列输入、底部开关与按钮）＋三步卡，付费对标收进表单卡折叠区，功能与原版一致：搜集 YouTube/TikTok/Reddit、X/小红书/抖音付费对标、出 10 个选题、出封面、示例数据、复制 Markdown、下载数据。界面不显示价格和余额。
-- 改动记录：删原作者 Analytics 行；canonical/OG 换本站；删 Key 输入区与查余额；左栏底部加站长 X @ailyy888。
-- 同仓 skill 在 ~/workspace/custom-skills/viral-topic-distill/；Monid CLI 0.2.0 已装并存好同一把 Key（label main），聊天里说「用爆款选题蒸馏拆 XX 赛道」可直接跑。
+**分析**（默认模型 gpt-6.1-sol，思考强度 high；也可在「模型设置」里换自己的 OpenAI 兼容接口，Chat / Responses 都行）
+- 账号体检：账号阶段、爆款公式、定位风险、对标差距、P0/P1/P2 行动清单、下一条发什么
+- 拆解爆款：挑数据最好的 5 条，4 维钩子（视觉/文字/口播/剧情）+综合权重、封面公式、骨架、评论区在聊什么、为什么火、标签组合、仿写初稿
+- 出选题：先蒸馏爆款规律（中位数、爆款倍数、垫底对照），再出 10 个选题，每个标注模仿了哪条爆款
+- 素材仿写：粘自己的素材，先炼核心事实/独家要素/信息缺口，再出初稿，不编素材
+- 带货脚本：粘商品资料，出商品事实卡、流量点/转化点、15/30/60 秒口播、分镜、风险缺口
+
+**出图**
+- 选题自动出封面（默认虾蹬 agnes-image-2.5-flash，右下角水印区自动裁掉），也可换自己的出图接口
+
+## 架构
+
+- Cloudflare Worker `viral-topic-workbench`，自定义域名 `topic.lyyhome.cv`
+- 数据：Monid（免费接口 + 小红书/抖音付费抓取，站长余额）
+- 模型：站长服务器默认（贾维斯 gpt-6.1-sol 出选题/拆解，虾蹬出图）；访客填自己的接口则优先用自己的，Key 只存访客浏览器
+- 三把站长 Key 都在 Worker 密钥里（`MONID_KEY` / `JARVIS_KEY` / `XIADENG_KEY`），不进代码、不进界面
+- 防滥用：接口白名单、同源校验、单 IP 限速、余额接口不对外
+- 界面：苹果官网玻璃简约风
+
+## 本地部署
+
+见 [README-本地部署.md](README-本地部署.md)。云端部署：`python3 scripts/deploy.py`。
+
+## 来源与许可
+
+MIT。初版来自 lonely-dance-lab/viral-topic-distill，拆解/体检/仿写框架借鉴 JuneYaooo/social-account-doctor，LICENSE 在本目录。
