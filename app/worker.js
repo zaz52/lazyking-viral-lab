@@ -1,0 +1,73 @@
+// 爆款选题工作台 · Cloudflare Worker（本地 wrangler 部署版）
+// 静态页面由 assets 提供（app/public/）；/api/* 转发 api.monid.ai，
+// 用 Worker 密钥 MONID_KEY（wrangler secret put MONID_KEY 设置，不进代码、不进界面）。
+// 公开站防滥用：接口白名单 + 同源校验 + 单 IP 限速；余额接口不对外。
+const API = 'https://api.monid.ai';
+const ALLOW = {
+  'sft': ['/free/youtube/search','/free/tiktok/search','/free/youtube/channel-videos','/free/reddit/subreddit-posts','/free/tiktok/transcript','/free/youtube/comments'],
+  'twitterdata.io': ['/users/tweets'],
+  'anyapi': ['/rednote.search'],
+  'tikhub': ['/api/v1/douyin/search/fetch_general_search_v2'],
+  'mrscraper': ['/gemini/ask'],
+  'cloro': ['/gemini/ask'],
+  'openai': ['/v1/image/gpt-image-2.6-sunburst'],
+};
+const PAID = new Set(['twitterdata.io','anyapi','tikhub','mrscraper','cloro','openai']);
+const hits = new Map();
+function rateOk(ip, kind, limit, windowMs) {
+  const now = Date.now(), k = ip + '|' + kind;
+  let a = (hits.get(k) || []).filter(t => now - t < windowMs);
+  if (a.length >= limit) { hits.set(k, a); return false; }
+  a.push(now); hits.set(k, a);
+  if (hits.size > 5000) hits.clear();
+  return true;
+}
+const json = (obj, status = 200) => new Response(JSON.stringify(obj),
+  { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+async function forward(method, path, key, body) {
+  const r = await fetch(API + path, { method,
+    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json', 'user-agent': 'viral-topic-workbench/1.0' },
+    body: body ? JSON.stringify(body) : undefined });
+  return new Response(await r.text(),
+    { status: r.status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+}
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    const origin = req.headers.get('origin');
+    let originHost = ''; try { originHost = new URL(origin || '').host; } catch {}
+    if (originHost !== url.host) return json({ error: 'forbidden' }, 403);
+    const key = (env && env.MONID_KEY || '').trim();
+    if (!key) return json({ error: '服务未配置' }, 503);
+    const ip = req.headers.get('cf-connecting-ip') || 'unknown';
+    if (url.pathname === '/api/start' && req.method === 'POST') {
+      const raw = await req.text();
+      if (raw.length > 120000) return json({ error: '请求太大' }, 413);
+      let b; try { b = JSON.parse(raw); } catch { return json({ error: 'bad json' }, 400); }
+      if (typeof b?.provider !== 'string' || typeof b?.endpoint !== 'string') return json({ error: 'bad request' }, 400);
+      if (!(ALLOW[b.provider] || []).includes(b.endpoint)) return json({ error: 'forbidden' }, 403);
+      if (!rateOk(ip, 'all', 90, 10 * 60 * 1000)) return json({ error: '用的人多，稍等几分钟再试' }, 429);
+      if (PAID.has(b.provider) && !rateOk(ip, 'paid', 16, 10 * 60 * 1000)) return json({ error: '付费对标用得太勤，稍等几分钟' }, 429);
+      if (b.provider === 'openai' && !rateOk(ip, 'cover', 3, 10 * 60 * 1000)) return json({ error: '封面生成太勤，稍等几分钟' }, 429);
+      const body = { provider: b.provider, endpoint: b.endpoint };
+      if (b.input) body.input = b.input;
+      return forward('POST', '/v1/run', key, body);
+    }
+    const m = url.pathname.match(/^\/api\/runs\/([A-Za-z0-9_-]{6,64})$/);
+    if (m && req.method === 'GET') {
+      if (!rateOk(ip, 'poll', 600, 10 * 60 * 1000)) return json({ error: 'too many' }, 429);
+      return forward('GET', `/v1/runs/${m[1]}`, key);
+    }
+    if (url.pathname === '/api/file' && req.method === 'GET') {
+      let u; try { u = new URL(url.searchParams.get('u') || ''); } catch { return json({ error: 'bad url' }, 400); }
+      const h = u.hostname;
+      if (u.protocol !== 'https:' || !(h === 'sfs.monid.ai' || (h.startsWith('sfs.') && h.endsWith('.monid.ai'))))
+        return json({ error: 'forbidden' }, 403);
+      const r = await fetch(u.toString());
+      return new Response(r.body, { status: r.status,
+        headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+    }
+    return json({ error: 'not found' }, 404);
+  },
+};
