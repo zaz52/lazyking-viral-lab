@@ -1049,7 +1049,7 @@ $('#find').addEventListener('click',async()=>{
   if(!me&&!kw){toast('先填我的定位或赛道关键词');return}
   if(busy)return;busy=true;$('#find').disabled=true;$('#find').textContent='正在想搜索词…';
   const lc=llmCfg();
-  const prompt=`你是找对标专家（social-account-doctor 的 find 打法）。我的定位：${me||'未填'}；我填的赛道词：${kw||'未填'}。\n先识别这个赛道内容的 5 个本质维度：载体形态、情绪锚点、审美风格、内容结构、反差点。然后按 5 维交叉生成 6 个搜索词：每个词是单一 2-4 字本质维度词（英文赛道用英文短词），不要宽泛选题词、不要带空格组合。\n只输出 JSON，不要其他文字：{"dims":"5维本质，每维一句话","words":["词1","词2","词3","词4","词5","词6"]}`;
+  const prompt=`你是找对标专家（social-account-doctor 的 find 打法）。我的定位：${me||'未填'}。定位是最高优先级，搜索词必须贴合定位的赛道，不要被其他旧词带偏。\n先识别这个赛道内容的 5 个本质维度：载体形态、情绪锚点、审美风格、内容结构、反差点。然后按 5 维交叉生成 6 个搜索词：每个词是单一 2-4 字本质维度词（英文赛道用英文短词），不要宽泛选题词、不要带空格组合。\n只输出 JSON，不要其他文字：{"dims":"5维本质，每维一句话","words":["词1","词2","词3","词4","词5","词6"]}`;
   const r=await api('/api/llm',{method:'POST',body:JSON.stringify({...lc,prompt})});
   busy=false;$('#find').disabled=false;$('#find').textContent='智能找对标';
   let words=[];
