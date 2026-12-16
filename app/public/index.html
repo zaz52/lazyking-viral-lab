@@ -151,7 +151,7 @@ details.log[open] summary::before{transform:rotate(90deg)}
 .cvs{width:auto;min-height:34px;padding:4px 8px;font-size:13px}
 .cvo{display:grid;gap:8px}
 .cvi{display:block;border-radius:10px;overflow:hidden;background:var(--line)}
-.cvi img{display:block;width:100%;height:100%;object-fit:cover}
+.cvi img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 42%;transform:scale(1.12)}
 .skeleton{height:76px;border-radius:12px;background:linear-gradient(90deg,var(--sunk),var(--line),var(--sunk));background-size:200% 100%;animation:sk 1.2s infinite}
 @keyframes sk{to{background-position:-200% 0}}
 .err-box{background:var(--red2);color:var(--red);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:10px}
@@ -932,7 +932,13 @@ async function genCv(i){
   delete el.dataset.busy;b.disabled=false}
 async function dlCv(b){
   const t=b.textContent;b.textContent='下载中…';
-  try{const r=await fetch(b.dataset.u);if(!r.ok)throw 0;const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=b.dataset.n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);b.textContent=t}
+  try{const r=await fetch(b.dataset.u);if(!r.ok)throw 0;const blob=await r.blob();
+    let out=blob;
+    try{const bmp=await createImageBitmap(blob);const cv=document.createElement('canvas');
+      cv.width=bmp.width;cv.height=Math.round(bmp.height*0.91);
+      cv.getContext('2d').drawImage(bmp,0,0);
+      out=await new Promise(res=>cv.toBlob(res,'image/png'))||blob}catch{}
+    const a=document.createElement('a');a.href=URL.createObjectURL(out);a.download=b.dataset.n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);b.textContent=t}
   catch{b.textContent='链接已失效，请重新生成'}}
 $('#topics').addEventListener('click',e=>{const o=e.target.closest('.cv-open'),g=e.target.closest('.cv-go'),d=e.target.closest('.cv-dl');if(o)openCv(+o.dataset.i);if(g)genCv(+g.dataset.i);if(d)dlCv(d)});
 $('#gen').addEventListener('click',async()=>{
