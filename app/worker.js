@@ -80,7 +80,7 @@ export default {
       const root = base.href.replace(/\/+$/, '').replace(/\/(chat\/completions|responses)$/, '');
       const target = root + (kind === 'responses' ? '/responses' : '/chat/completions');
       const payload = kind === 'responses'
-        ? { model, input: prompt, stream: true, reasoning: { effort: 'xhigh' } }
+        ? { model, input: prompt, stream: true, reasoning: { effort: 'high' } }
         : { model, messages: [{ role: 'user', content: prompt }] };
       let r;
       try {

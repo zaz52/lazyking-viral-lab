@@ -150,6 +150,13 @@ details.log[open] summary::before{transform:rotate(90deg)}
 .cva{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--mute)}
 .cvs{width:auto;min-height:34px;padding:4px 8px;font-size:13px}
 .cvo{display:grid;gap:8px}
+.ana-sec{display:flex;gap:10px;margin-top:10px;align-items:flex-start}
+.ana-tag{flex:none;font-size:12px;font-weight:700;padding:3px 10px;border-radius:980px;white-space:nowrap;margin-top:1px}
+.ana-tag.h{background:rgba(255,149,0,.14);color:#b25e00}
+.ana-tag.s{background:rgba(0,113,227,.12);color:var(--blue)}
+.ana-tag.w{background:rgba(255,45,85,.12);color:#c81e4e}
+.ana-tag.r{background:rgba(52,199,89,.16);color:#1a7f37}
+.ana-sec p{margin:0;line-height:1.65}
 .cvi{display:block;border-radius:10px;overflow:hidden;background:var(--line)}
 .cvi img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 42%;transform:scale(1.12)}
 .skeleton{height:76px;border-radius:12px;background:linear-gradient(90deg,var(--sunk),var(--line),var(--sunk));background-size:200% 100%;animation:sk 1.2s infinite}
@@ -973,7 +980,12 @@ $('#analyze').addEventListener('click',async()=>{
   ANAS=ok?parseAnas(r.j.text):[];
   if(!ANAS.length){$('#anas').innerHTML='';$('#anaErr').innerHTML=`<div class="err-box">没拆出来，可以再点一次。${r.j?.error?esc(r.j.error):''}</div>`}
   else{$('#anaNote').textContent='为什么火、结构怎么搭、你怎么复用';
-    $('#anas').innerHTML=ANAS.map((x,i)=>`<div class="topic"><span class="no">${String(i+1).padStart(2,'0')}</span><div><h3>${esc(x.t)}</h3><p><b>钩子</b> ${esc(x.hook||'')}</p><p><b>结构</b> ${esc(x.struct||'')}</p><p><b>为什么火</b> ${esc(x.why||'')}</p><p><b>复用</b> ${esc(x.reuse||'')}</p></div></div>`).join('')}
+    $('#anas').innerHTML=ANAS.map((x,i)=>`<div class="topic"><span class="no">${String(i+1).padStart(2,'0')}</span><div><h3>${esc(x.t)}</h3>
+      <div class="ana-sec"><span class="ana-tag h">钩子</span><p>${esc(x.hook||'')}</p></div>
+      <div class="ana-sec"><span class="ana-tag s">结构</span><p>${esc(x.struct||'')}</p></div>
+      <div class="ana-sec"><span class="ana-tag w">为什么火</span><p>${esc(x.why||'')}</p></div>
+      <div class="ana-sec"><span class="ana-tag r">复用</span><p>${esc(x.reuse||'')}</p></div>
+    </div></div>`).join('')}
   busy=false;$('#analyze').disabled=false;$('#gen').disabled=false;plan();
 });
 $('#gen').addEventListener('click',async()=>{
