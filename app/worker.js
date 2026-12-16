@@ -55,6 +55,63 @@ export default {
       try { sameOrigin = new URL(req.headers.get('referer')).origin === url.origin; } catch {}
     }
     if (!sameOrigin) return json({ error: 'forbidden' }, 403);
+
+    // 自带模型接口：访客填自己的 OpenAI 兼容接口（Chat Completions 或 Responses），
+    // Key 只随请求转发、不保存。只允许公网 https，防 SSRF。
+    if (url.pathname === '/api/llm' && req.method === 'POST') {
+      const ip0 = req.headers.get('cf-connecting-ip') || 'unknown';
+      if (!rateOk(ip0, 'llm', 30, 10 * 60 * 1000)) return json({ error: '调用太勤，稍等几分钟' }, 429);
+      const raw = await req.text();
+      if (raw.length > 60000) return json({ error: '请求太大' }, 413);
+      let b; try { b = JSON.parse(raw); } catch { return json({ error: 'bad json' }, 400); }
+      let base; try { base = new URL(String(b.base || '')); } catch { return json({ error: '接口地址不对' }, 400); }
+      const host = base.hostname.toLowerCase();
+      const priv = host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal') ||
+        /^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(host) ||
+        /^172\.(1[6-9]|2\d|3[01])\./.test(host) || host.includes(':');
+      if (base.protocol !== 'https:' || priv || base.username || base.password)
+        return json({ error: '接口地址须是公网 https（本地接口请先用隧道暴露成公网地址）' }, 400);
+      const model = String(b.model || '').slice(0, 120), prompt = String(b.prompt || '');
+      if (!model || !prompt) return json({ error: '模型名和内容不能为空' }, 400);
+      const kind = b.kind === 'responses' ? 'responses' : 'chat';
+      const root = base.href.replace(/\/+$/, '').replace(/\/(chat\/completions|responses)$/, '');
+      const target = root + (kind === 'responses' ? '/responses' : '/chat/completions');
+      const payload = kind === 'responses'
+        ? { model, input: prompt, stream: true }
+        : { model, messages: [{ role: 'user', content: prompt }] };
+      let r;
+      try {
+        r = await fetch(target, { method: 'POST',
+          headers: { 'content-type': 'application/json',
+            ...(b.key ? { authorization: 'Bearer ' + String(b.key).slice(0, 300) } : {}) },
+          body: JSON.stringify(payload) });
+      } catch { return json({ error: '连不上你的接口，检查地址' }, 502); }
+      const text = await r.text();
+      if (!r.ok) return json({ error: '你的接口返回 ' + r.status + '：' + text.slice(0, 200) }, 502);
+      if (kind === 'chat') {
+        let j; try { j = JSON.parse(text); } catch { return json({ error: '接口返回不是 JSON' }, 502); }
+        const out = j.choices?.[0]?.message?.content || '';
+        return out ? json({ text: out }) : json({ error: '接口没返回内容' }, 502);
+      }
+      // Responses 流式：拼 output_text delta；非流式 JSON 兜底
+      let out = '';
+      for (const line of text.split(/\r?\n/)) {
+        if (!line.startsWith('data:')) continue;
+        const d = line.slice(5).trim(); if (!d || d === '[DONE]') continue;
+        try { const e = JSON.parse(d);
+          if (e.type === 'response.output_text.delta' && typeof e.delta === 'string') out += e.delta;
+          else if (e.type === 'response.completed') {
+            const c = e.response?.output?.flatMap(o => o.content || [])
+              .filter(x => x.type === 'output_text').map(x => x.text).join('');
+            if (c && c.length > out.length) out = c;
+          }
+        } catch {}
+      }
+      if (!out) { try { const j = JSON.parse(text);
+        out = j.output?.flatMap(o => o.content || []).filter(x => x.type === 'output_text')
+          .map(x => x.text).join('') || j.output_text || ''; } catch {} }
+      return out ? json({ text: out }) : json({ error: '接口没返回内容' }, 502);
+    }
     const key = (env && env.MONID_KEY || '').trim();
     if (!key) return json({ error: '服务未配置' }, 503);
     const ip = req.headers.get('cf-connecting-ip') || 'unknown';
