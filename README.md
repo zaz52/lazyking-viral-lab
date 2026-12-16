@@ -1,6 +1,6 @@
 # 懒大王爆款实验室 · lazyking-viral-lab
 
-线上：**https://topic.lyyhome.cv/** —— 打开就能用，不用注册、不用填 Key。
+打开就能用，不用注册、不用填 Key。
 站长：[@ailyy888](https://x.com/ailyy888)
 
 一个把「找对标 → 拆爆款 → 出选题 → 出封面」串成闭环的自媒体工作台。最初基于 [viral-topic-distill](https://github.com/lonely-dance-lab/viral-topic-distill)（MIT）部署，之后按站长需求长成了现在这样，拆解框架借鉴 [social-account-doctor](https://github.com/JuneYaooo/social-account-doctor)（MIT）。
@@ -25,7 +25,7 @@
 
 ## 架构
 
-- Cloudflare Worker `viral-topic-workbench`，自定义域名 `topic.lyyhome.cv`
+- Cloudflare Worker `viral-topic-workbench`，自定义域名
 - 数据：Monid（免费接口 + 小红书/抖音付费抓取，站长余额）
 - 模型：站长服务器默认（贾维斯 gpt-6.1-sol 出选题/拆解，虾蹬出图）；访客填自己的接口则优先用自己的，Key 只存访客浏览器
 - 三把站长 Key 都在 Worker 密钥里（`MONID_KEY` / `JARVIS_KEY` / `XIADENG_KEY`），不进代码、不进界面

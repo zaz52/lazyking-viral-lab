@@ -338,7 +338,7 @@ main{height:auto;overflow:visible}
 .art3::before{content:'';position:absolute;left:16px;top:15px;width:7px;height:46px;background:radial-gradient(circle 3px at 3.5px 4px,#c7c7cc 3px,transparent 3.5px),radial-gradient(circle 3px at 3.5px 20px,#c7c7cc 3px,transparent 3.5px),radial-gradient(circle 3px at 3.5px 36px,#c7c7cc 3px,transparent 3.5px)}
 .art3::after{content:'';position:absolute;left:32px;right:13px;top:15px;height:46px;background:linear-gradient(#e9e9eb,#e9e9eb) 0 1px/100% 7px no-repeat,linear-gradient(#e9e9eb,#e9e9eb) 0 17px/100% 7px no-repeat,linear-gradient(#e9e9eb,#e9e9eb) 0 33px/72% 7px no-repeat;border-radius:4px}
 /* 结果区 */
-#out{margin-top:30px;scroll-margin-top:76px}
+#out{margin-top:0;scroll-margin-top:76px}
 .bar-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .bar-top h1{font-size:28px;font-weight:700;letter-spacing:-.015em;margin:0}
 .bar-top .stat{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
@@ -407,7 +407,10 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
 .modal-x{width:30px;height:30px;border:0;border-radius:50%;background:rgba(0,0,0,.05);cursor:pointer;font-size:13px;color:var(--mute);flex:none}
 @media(max-width:600px){.import-hint{display:none}.import-grid{grid-template-columns:minmax(0,1fr)}}
 <style>
-.flow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px auto 22px}
+.flow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px auto 22px;max-width:1280px}
+.layout .grid{grid-template-columns:1fr!important}
+.empty-result{border:1.5px dashed var(--line);border-radius:20px;padding:64px 32px;text-align:center;color:var(--muted);background:rgba(255,255,255,.5)}
+.empty-result h2{color:var(--text);font-size:22px;margin:0 0 8px}
 .flow span{padding:7px 16px;border-radius:980px;background:rgba(255,255,255,.65);border:1px solid var(--line);font-size:14px;color:var(--muted)}
 .flow span.on{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:600}
 .layout{display:grid;grid-template-columns:400px 1fr;gap:20px;align-items:start;max-width:1280px;margin:0 auto}
@@ -567,6 +570,7 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
   </section>
 
 
+  <div class="empty-result" id="emptyResult"><h2>结果会出现在这里</h2><p>左边填定位和关键词，点「智能找对标」或「开始搜集」<br>搜集完在这里体检、拆解、出选题和封面</p></div>
   <section id="out" class="hidden">
     <div class="bar-top">
       <h1 id="outTitle">搜集结果</h1><span class="demo-flag hidden" id="demoFlag">示例数据</span>
@@ -824,7 +828,7 @@ const textOf=o=>typeof o==='string'?o:(o?.text||o?.data?.text||o?.transcript||''
 const dedupe=(a,k='url')=>{const s=new Set();return a.filter(x=>!s.has(x[k])&&s.add(x[k]))};
 const count=()=>['yt','tt','ch','rd','x','xhs','dy'].reduce((a,k)=>a+D[k].length,0);
 
-function showOut(title){$('#out').classList.remove('hidden');$('#outTitle').textContent=title;setTimeout(()=>$('#out').scrollIntoView({behavior:'smooth',block:'start'}),60)}
+function showOut(title){$('#emptyResult')?.classList.add('hidden');$('#out').classList.remove('hidden');$('#outTitle').textContent=title;setTimeout(()=>$('#out').scrollIntoView({behavior:'smooth',block:'start'}),60)}
 $('#go').addEventListener('click',async()=>{
   if(busy)return;
   stopped=false;busy=true;DEMO=false;$('#demoFlag').classList.add('hidden');$('#go').disabled=true;$('#gen').disabled=true;
