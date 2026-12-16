@@ -414,7 +414,7 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
 <main class="page" id="top">
   <section class="hero">
     <h1>今天该做什么选题？<br><em>让数据告诉你。</em></h1>
-    <p>免费搜索 YouTube、TikTok、Reddit 和 X，导入小红书、抖音作品，找出值得跟进的选题。</p>
+    <p>免费搜索 YouTube、TikTok、Reddit 和 X；小红书、抖音可付费自动抓取，也可手动导入，找出值得跟进的选题。</p>
     <button class="demo-link" id="demo" type="button">先看示例结果 <span aria-hidden="true">›</span></button>
   </section>
 
@@ -424,8 +424,8 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
       <span class="plat"><i class="dot" style="background:var(--tt)"></i>TikTok <span class="tag free">免费</span></span>
       <span class="plat"><i class="dot" style="background:var(--rd)"></i>Reddit <span class="tag free">免费</span></span>
       <span class="plat"><i class="dot" style="background:#1d1d1f"></i>X <span class="tag free">免费</span></span>
-      <span class="plat"><i class="dot" style="background:var(--xhs)"></i>小红书 <span class="tag free">导入</span></span>
-      <span class="plat"><i class="dot" style="background:var(--dy)"></i>抖音 <span class="tag free">导入</span></span>
+      <span class="plat"><i class="dot" style="background:var(--xhs)"></i>小红书 <span class="tag paid">抓取按次</span></span>
+      <span class="plat"><i class="dot" style="background:var(--dy)"></i>抖音 <span class="tag paid">抓取按次</span></span>
     </div>
 
     <div class="form-grid">
@@ -442,6 +442,17 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
       <div class="f"><label for="rq">Reddit 关键词</label>
         <input class="in" id="rq" type="text" placeholder="video editing, AI workflow"></div>
     </div>
+
+    <details class="import-box" id="paid-collect">
+      <summary>自动抓取小红书、抖音<span class="tag paid">按次付费</span><span class="import-hint">填关键词，点开始搜集自动抓</span></summary>
+      <p class="import-note">每搜一个关键词扣站长余额约 1 美分，抓到的是站内搜索的爆款作品。不想花钱就用下面免费的手动导入。</p>
+      <div class="import-grid">
+        <div class="f"><label for="xhsq">小红书关键词</label>
+          <input class="in" id="xhsq" type="text" placeholder="AI视频教程"></div>
+        <div class="f"><label for="dyq">抖音关键词</label>
+          <input class="in" id="dyq" type="text" placeholder="AI视频教程"></div>
+      </div>
+    </details>
 
     <details class="import-box" id="imports">
       <summary>导入公开作品<span class="tag free">免费</span><span class="import-hint">小红书、抖音或本地采集文件</span></summary>
@@ -519,7 +530,7 @@ const rows=o=>{if(Array.isArray(o)&&o.length&&typeof o[0]==='object')return o;if
 const handleOf=v=>{const a=v.author;return a&&typeof a==='object'?(a.handle||a.displayName||''):(v.channel?.name||a||'')};
 
 // ---------- 表单记忆：Key 只有勾选「记住」才存 ----------
-const F=['me','kw','range','ch','rd','xu','rq'];
+const F=['me','kw','range','ch','rd','xu','rq','xhsq','dyq'];
 const saved=JSON.parse(localStorage.getItem('vt-form')||'{}');
 F.forEach(id=>{if(saved[id]!=null)$('#'+id).value=saved[id]});
 if(saved.deep!=null)$('#deep').checked=saved.deep;
@@ -542,6 +553,8 @@ function jobs(){
     const u=/^@[a-zA-Z0-9_]{1,15}$/.test(q)?q.slice(1):'';
     J.push({src:'x',label:'X 搜「'+q+'」',provider:'sft',endpoint:'/free/x/search',input:{body:{query:u?'site:x.com/'+u+'/status/':q,limit:10}},u});
   });
+  list($('#xhsq').value).forEach(q=>J.push({src:'xhs',paid:'collect',label:`小红书搜「${q}」`,provider:'anyapi',endpoint:'/rednote.search',input:{body:{query:q,sort:'general',max_cost_usd:.012}},q}));
+  list($('#dyq').value).forEach(q=>J.push({src:'dy',paid:'collect',label:`抖音搜「${q}」`,provider:'tikhub',endpoint:'/api/v1/douyin/search/fetch_general_search_v2',input:{body:{keyword:q,sort_type:'1',content_type:'1',publish_time:'0',filter_duration:'0',cursor:0,search_id:'',backtrace:''}},q}));
   return {J,deepN:deep&&(kw.length||ch)?(kw.length?3:0)+3:0};
 }
 const hosts={yt:['youtube.com','youtu.be'],ch:['youtube.com','youtu.be'],tt:['tiktok.com'],x:['x.com','twitter.com'],rd:['reddit.com'],xhs:['xiaohongshu.com','xhslink.com'],dy:['douyin.com','iesdouyin.com']};
@@ -612,7 +625,8 @@ function plan(){
   $('#find-xhs').href=q?'https://www.xiaohongshu.com/search_result?keyword='+q:'https://www.xiaohongshu.com/explore';
   $('#find-dy').href=q?'https://www.douyin.com/search/'+q:'https://www.douyin.com/';
   $('#import-status').textContent='可导入 '+local.items.length+' 条'+(local.invalid?' · '+local.invalid+' 条格式或文件无效，请核对标题和链接':'')+(reading?' · 正在读取文件':'');
-  $('#plan').textContent=J.length||local.items.length?'免费搜集 '+(J.length+deepN)+' 项 · 导入 '+local.items.length+' 条':'请填写搜索词或导入作品';
+  const paidN=J.filter(j=>j.paid).length;
+  $('#plan').textContent=J.length||local.items.length?'免费搜集 '+(J.length-paidN+deepN)+' 项'+(paidN?' · 付费抓取 '+paidN+' 项':'')+' · 导入 '+local.items.length+' 条':'请填写搜索词或导入作品';
   $('#go').disabled=busy||reading||(!J.length&&!local.items.length);
 }
 
@@ -660,7 +674,7 @@ const zh=e=>{e=e||'失败';const m=e.match(/Rate limited\. Retry after (\d+)s/i)
 let total=0,doneN=0;
 async function call(label,provider,endpoint,input,paid){
   const line=document.createElement('div');line.innerHTML=`<span class="s run">…</span><span>${esc(label)}${paid?' · 付费':''}</span><span class="c"></span>`;$('#log').append(line);$('#log').scrollTop=1e9;
-  const purpose=paid?(provider==='openai'?'cover':'topics'):undefined;
+  const purpose=paid==='collect'?'collect':paid?(provider==='openai'?'cover':'topics'):undefined;
   let r=await runMonid(provider,endpoint,input,purpose);
   D.runs.push({label,provider,endpoint,ok:r.ok,status:r.httpStatus,cost:r.cost??null,err:r.error,uncertain:r.uncertain});
   const s=line.querySelector('.s');s.textContent=r.ok?'✓':'✗';s.className='s '+(r.ok?'ok':'err');
@@ -686,7 +700,11 @@ function norm(j,o){
     if(j.u && u.toLowerCase()!==j.u.toLowerCase())return;
     if(t.text)D.x.push({u,title:t.text.replace(/\s+/g,' ').slice(0,200),views:t.views??null,likes:t.likes??null,url,date:(t.postedAt||'').slice(0,10)});
   });
+  if(j.src==='xhs')rows(o).forEach(n=>{const url=safeLink('xhs',n.url||`https://www.xiaohongshu.com/explore/${n.noteId||n.id||''}`);if(url&&(n.title||n.description))D.xhs.push({title:(n.title||n.description).slice(0,80),ch:n.authorNickname||n.author_name||'',likes:n.likeCount??n.like_count??null,collects:n.collectCount??n.collect_count??null,comments:n.commentCount??n.comment_count??null,url,thumb:n.image||n.image_url,q:j.q})});
+  if(j.src==='dy')(findKey(o,'business_data')||[]).forEach(b=>{const v=b?.data?.aweme_info||b?.aweme_info;if(!v?.aweme_id)return;const url=safeLink('dy',`https://www.douyin.com/video/${v.aweme_id}`);if(!url)return;const st=v.statistics||{},t=String(v.desc||'').split('\n')[0].trim();
+    D.dy.push({title:(t.replace(/#\S+/g,'').trim()||t).slice(0,80),ch:v.author?.nickname||'',likes:st.digg_count??null,collects:st.collect_count??null,comments:st.comment_count??null,shares:st.share_count??null,dur:v.duration?Math.round(v.duration/1000):null,url,thumb:v.video?.cover?.url_list?.[0]||'',date:v.create_time?new Date(v.create_time*1000).toISOString().slice(0,10):'',q:j.q})});
 }
+const findKey=(o,k)=>{if(!o||typeof o!=='object')return null;if(Array.isArray(o[k]))return o[k];for(const v of Object.values(o)){const r=findKey(v,k);if(r)return r}return null};
 const textOf=o=>typeof o==='string'?o:(o?.text||o?.data?.text||o?.transcript||'');
 const dedupe=(a,k='url')=>{const s=new Set();return a.filter(x=>!s.has(x[k])&&s.add(x[k]))};
 const count=()=>['yt','tt','ch','rd','x','xhs','dy'].reduce((a,k)=>a+D[k].length,0);
