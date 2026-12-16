@@ -60,7 +60,6 @@ export default {
     // Key 只随请求转发、不保存。只允许公网 https，防 SSRF。
     if (url.pathname === '/api/llm' && req.method === 'POST') {
       const ip0 = req.headers.get('cf-connecting-ip') || 'unknown';
-      if (!rateOk(ip0, 'llm', 30, 10 * 60 * 1000)) return json({ error: '调用太勤，稍等几分钟' }, 429);
       const raw = await req.text();
       if (raw.length > 60000) return json({ error: '请求太大' }, 413);
       let b; try { b = JSON.parse(raw); } catch { return json({ error: 'bad json' }, 400); }
@@ -119,7 +118,6 @@ export default {
     // 自带出图接口（如虾蹬）：访客填自己的 OpenAI 兼容生图接口，Key 只转发不保存。
     if (url.pathname === '/api/img' && req.method === 'POST') {
       const ip0 = req.headers.get('cf-connecting-ip') || 'unknown';
-      if (!rateOk(ip0, 'img', 40, 10 * 60 * 1000)) return json({ error: '出图太勤，稍等几分钟' }, 429);
       const raw = await req.text();
       if (raw.length > 20000) return json({ error: '请求太大' }, 413);
       let b; try { b = JSON.parse(raw); } catch { return json({ error: 'bad json' }, 400); }
@@ -164,9 +162,6 @@ export default {
         : b.provider === 'openai' ? 'cover' : 'topics';
       if (PAID.has(b.provider) && b.purpose !== wantPurpose)
         return json({ error: '请从页面入口发起请求' }, 403);
-      if (!rateOk(ip, 'all', 90, 10 * 60 * 1000)) return json({ error: '用的人多，稍等几分钟再试' }, 429);
-      if (PAID.has(b.provider) && !rateOk(ip, 'paid', 40, 10 * 60 * 1000)) return json({ error: '生成次数较多，请稍后再试' }, 429);
-      if (b.provider === 'openai' && !rateOk(ip, 'cover', 3, 10 * 60 * 1000)) return json({ error: '封面生成太勤，稍等几分钟' }, 429);
       const body = { provider: b.provider, endpoint: b.endpoint };
       if (b.provider === 'sft' && !(await zeroPrice(b.endpoint, key)))
         return json({ error: '未能确认接口免费，已跳过本次采集' }, 409);
@@ -175,7 +170,6 @@ export default {
     }
     const m = url.pathname.match(/^\/api\/runs\/([A-Za-z0-9_-]{6,64})$/);
     if (m && req.method === 'GET') {
-      if (!rateOk(ip, 'poll', 600, 10 * 60 * 1000)) return json({ error: 'too many' }, 429);
       return forward('GET', `/v1/runs/${m[1]}`, key);
     }
     if (url.pathname === '/api/file' && req.method === 'GET') {
