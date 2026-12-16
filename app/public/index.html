@@ -411,8 +411,8 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
 .layout .form-grid{grid-template-columns:1fr}
 .empty-result{border:1.5px dashed var(--line);border-radius:20px;padding:64px 32px;text-align:center;color:var(--muted);background:rgba(255,255,255,.5)}
 .empty-result h2{color:var(--text);font-size:22px;margin:0 0 8px}
-.flow span{padding:7px 16px;border-radius:980px;background:rgba(255,255,255,.65);border:1px solid var(--line);font-size:14px;color:var(--muted)}
-.flow span.on{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:600}
+.flow>span{padding:0;border:0;background:none;border-radius:980px;background:rgba(255,255,255,.65);border:1px solid var(--line);font-size:14px;color:var(--muted)}
+.flow>span.on{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:600}
 .layout{display:grid;grid-template-columns:380px minmax(0,1fr);gap:20px;align-items:start;max-width:1280px;margin:0 auto}
 .layout .form-card{position:sticky;top:76px}
 .layout #out{min-width:0}
@@ -513,7 +513,7 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
     <button class="demo-link" id="demo" type="button">先看示例结果 <span aria-hidden="true">›</span></button>
   </section>
 
-  <div class="flow">
+  <div class="flow" style="display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:space-between;align-items:center">
     <div class="flow-step on"><i>1</i><div><b>找对标搜集</b><small>输入定位 · 智能匹配</small></div></div><span class="flow-arrow">›</span>
     <div class="flow-step"><i>2</i><div><b>账号体检/拆解爆款</b><small>诊断账号 · 拆解结构</small></div></div><span class="flow-arrow">›</span>
     <div class="flow-step"><i>3</i><div><b>出选题+封面</b><small>生成选题 · 封面灵感</small></div></div>
