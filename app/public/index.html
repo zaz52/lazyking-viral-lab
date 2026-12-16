@@ -419,6 +419,21 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
 .ana-bar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
 .hero{padding-bottom:6px}
 @media(max-width:900px){.layout{grid-template-columns:1fr}.layout .form-card{position:static}}
+<style>
+.hero{text-align:left;max-width:1280px;margin:0 auto}
+.hero p{margin-left:0}
+.flow{background:rgba(255,255,255,.72);border:1px solid var(--line);border-radius:20px;padding:18px 28px;justify-content:space-between;align-items:center}
+.flow-step{display:flex;gap:12px;align-items:center;text-align:left}
+.flow-step i{width:40px;height:40px;border-radius:50%;background:#e8e8ed;color:var(--muted);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:17px;flex:none}
+.flow-step.on i{background:var(--blue);color:#fff}
+.flow-step b{display:block;font-size:16px}
+.flow-step small{color:var(--muted);font-size:13px}
+.flow-arrow{color:#c7c7cc;font-size:24px}
+.empty-result{text-align:left;padding:28px}
+.empty-result .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.empty-result .tabs span{padding:7px 14px;border-radius:980px;background:#f5f5f7;font-size:14px}
+.form-foot{flex-direction:column;align-items:stretch;gap:12px}
+.form-foot .btn{width:100%}
 </style></style>
 </head>
 <body>
@@ -482,38 +497,38 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
 
 <main class="page" id="top">
   <section class="hero">
-    <h1>今天该做什么选题？<br><em>让数据告诉你。</em></h1>
-    <p>免费搜索 YouTube、TikTok、Reddit 和 X；小红书、抖音可付费自动抓取，也可手动导入，找出值得跟进的选题。</p>
+    <h1>找到对标，<em>拆解爆款</em></h1>
+    <p>用数据找到你的爆款方向，让每一次创作都有据可依。</p>
     <button class="demo-link" id="demo" type="button">先看示例结果 <span aria-hidden="true">›</span></button>
   </section>
 
-  <div class="flow"><span class="on">① 找对标搜集</span><span>② 账号体检 / 拆解爆款</span><span>③ 出选题 + 自动封面</span></div>
+  <div class="flow">
+    <div class="flow-step on"><i>1</i><div><b>找对标搜集</b><small>输入定位 · 智能匹配</small></div></div><span class="flow-arrow">›</span>
+    <div class="flow-step"><i>2</i><div><b>账号体检/拆解爆款</b><small>诊断账号 · 拆解结构</small></div></div><span class="flow-arrow">›</span>
+    <div class="flow-step"><i>3</i><div><b>出选题+封面</b><small>生成选题 · 封面灵感</small></div></div>
+  </div>
   <div class="layout">
   <section class="form-card" id="workbench" aria-label="搜集设置">
-    <div class="plats">
-      <span class="plat"><i class="dot" style="background:var(--yt)"></i>YouTube <span class="tag free">免费</span></span>
-      <span class="plat"><i class="dot" style="background:var(--tt)"></i>TikTok <span class="tag free">免费</span></span>
-      <span class="plat"><i class="dot" style="background:var(--rd)"></i>Reddit <span class="tag free">免费</span></span>
-      <span class="plat"><i class="dot" style="background:#1d1d1f"></i>X <span class="tag free">免费</span></span>
-      <span class="plat"><i class="dot" style="background:var(--xhs)"></i>小红书 <span class="tag paid">抓取按次</span></span>
-      <span class="plat"><i class="dot" style="background:var(--dy)"></i>抖音 <span class="tag paid">抓取按次</span></span>
-    </div>
 
     <div class="form-grid">
       <div class="f"><label for="me">我的定位（出选题时参考）</label>
         <div class="in-wrap"><svg class="in-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#86868b" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input class="in has-ic" id="me" type="text" placeholder="例：我做 AI 视频教程，发 X 和小红书"></div></div>
-      <div class="f"><label for="ch">YouTube 对标频道</label>
-        <div class="in-wrap"><span class="in-badge yt-badge" aria-hidden="true">▶</span><input class="in has-ic" id="ch" type="text" placeholder="@TheoreticallyMedia"></div></div>
       <div class="f"><label for="kw">赛道关键词 · YouTube &amp; TikTok 联搜</label>
         <input class="in" id="kw" type="text" placeholder="AI video, AI tools"></div>
-      <div class="f"><label for="rd">Reddit 社区</label>
-        <div class="in-wrap"><span class="in-badge rd-badge" aria-hidden="true">◉</span><input class="in has-ic" id="rd" type="text" placeholder="aivideo"></div></div>
-      <div class="f"><label for="xu">X 关键词或 @账号</label>
         <input class="in" id="xu" type="text" placeholder="AI tools, @OpenAI"></div>
-      <div class="f"><label for="rq">Reddit 关键词</label>
         <input class="in" id="rq" type="text" placeholder="video editing, AI workflow"></div>
     </div>
 
+    <details class="import-box" id="more-src">
+      <summary>更多来源（小红书/抖音/导入/素材）</summary>
+      <div class="form-grid" style="margin:12px 0">
+      <div class="f"><label for="ch">YouTube 对标频道</label>
+        <div class="in-wrap"><span class="in-badge yt-badge" aria-hidden="true">▶</span><input class="in has-ic" id="ch" type="text" placeholder="@TheoreticallyMedia"></div></div>
+      <div class="f"><label for="rd">Reddit 社区</label>
+        <div class="in-wrap"><span class="in-badge rd-badge" aria-hidden="true">◉</span><input class="in has-ic" id="rd" type="text" placeholder="aivideo"></div></div>
+      <div class="f"><label for="xu">X 关键词或 @账号</label>
+      <div class="f"><label for="rq">Reddit 关键词</label>
+      </div>
     <details class="import-box" id="paid-collect">
       <summary>自动抓取小红书、抖音<span class="tag paid">按次付费</span><span class="import-hint">填关键词搜爆款，或填博主主页抓全部作品</span></summary>
       <p class="import-note">关键词搜爆款：每搜一个约扣站长余额 1 美分。博主全部作品：填主页链接或 ID，自动翻页抓完（最多 300 条），每页约 0.6 美分。不想花钱就用下面免费的手动导入。</p>
@@ -558,6 +573,7 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
       <p class="import-note">导入内容在浏览器内处理。点击「出选题」后，作品摘要会发送给生成服务。X 使用公开索引，可能漏掉新帖。</p>
     </details>
 
+    </details>
     <div class="form-foot">
       <label class="range-l" for="range">TikTok 时间
         <select class="in range-sel" id="range"><option value="this-week">近一周</option><option value="this-month" selected>近一个月</option><option value="">不限</option></select>
@@ -570,7 +586,7 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
   </section>
 
 
-  <div class="empty-result" id="emptyResult"><h2>结果会出现在这里</h2><p>左边填定位和关键词，点「智能找对标」或「开始搜集」<br>搜集完在这里体检、拆解、出选题和封面</p></div>
+  <div class="empty-result" id="emptyResult"><div class="tabs"><span>▶ YouTube</span><span>♪ TikTok</span><span>小红书</span><span>抖音</span></div><h2>结果会出现在这里</h2><p>左边填定位和关键词，点「智能找对标」或「开始搜集」<br>搜集完在这里体检、拆解、出选题和封面</p></div>
   <section id="out" class="hidden">
     <div class="bar-top">
       <h1 id="outTitle">搜集结果</h1><span class="demo-flag hidden" id="demoFlag">示例数据</span>
