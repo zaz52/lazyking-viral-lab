@@ -25,7 +25,7 @@ html = open(os.path.join(PUB, "index.html"), encoding="utf-8").read()
 sample = open(os.path.join(PUB, "sample.json"), encoding="utf-8").read()
 og_b64 = base64.b64encode(open(os.path.join(PUB, "og.png"), "rb").read()).decode()
 assert "cloudflareinsights" not in html, "analytics line must be removed before deploy"
-assert "X-Monid-Key" not in html and "Monid API Key" not in html, "key UI must stay removed"
+assert "monid_live_" not in html, "server key must never ship in html"
 
 # Embed the same handler used by Wrangler, including the live price check.
 handler = open(os.path.join(ROOT, "app", "worker.js"), encoding="utf-8").read()

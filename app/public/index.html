@@ -502,6 +502,12 @@ details.log{border:1px solid rgba(255,255,255,.72);border-radius:18px;margin-bot
         <select class="in" id="imgauto"><option value="1">出选题后自动给每条出封面</option><option value="0">不自动，点「出封面」才出</option></select></div>
     </div>
     <p class="import-note" id="img-status" role="status"></p>
+    <h3 style="margin:18px 0 10px">搜索接口（Monid）</h3>
+    <div class="import-grid">
+      <div class="f"><label for="monidkey">Monid API Key</label>
+        <input class="in" id="monidkey" type="password" placeholder="填自己的 Monid Key（只存本机浏览器）"></div>
+    </div>
+    <p class="import-note" id="monid-status" role="status"></p>
     <div class="import-actions"><button class="btn" id="llm-save" type="button" style="height:38px;padding:0 22px;font-size:14px">保存</button></div>
   </div>
 </div>
@@ -675,7 +681,7 @@ llmCfg();
 $('#llm-open').addEventListener('click',()=>{$('#llm-mask').classList.remove('hidden')});
 const llmClose=()=>{$('#llm-mask').classList.add('hidden')};
 $('#llm-close').addEventListener('click',llmClose);
-$('#llm-save').addEventListener('click',()=>{llmCfg();imgCfg();llmClose()});
+$('#llm-save').addEventListener('click',()=>{llmCfg();imgCfg();monidCfg();llmClose()});
 try{const I=JSON.parse(localStorage.getItem('vt-img')||'{}');
   for(const id of ['imgbase','imgmodel','imgkey','imgauto'])if(I[id])$('#'+id).value=I[id];}catch{}
 function imgCfg(){const c={base:$('#imgbase').value.trim(),model:$('#imgmodel').value.trim(),key:$('#imgkey').value.trim(),auto:$('#imgauto').value};
@@ -684,6 +690,10 @@ function imgCfg(){const c={base:$('#imgbase').value.trim(),model:$('#imgmodel').
   return c}
 for(const id of ['imgbase','imgmodel','imgkey','imgauto'])$('#'+id).addEventListener('input',imgCfg);
 imgCfg();
+$('#monidkey').value=localStorage.getItem('vt-monid')||'';
+function monidCfg(){const k=$('#monidkey').value.trim();if(k)localStorage.setItem('vt-monid',k);else localStorage.removeItem('vt-monid');
+  $('#monid-status').textContent=k?'搜集将用你的 Monid Key（额度算你的）':'搜集用站里默认的 Monid（额度全站共享）';return k}
+$('#monidkey').addEventListener('input',monidCfg);monidCfg();
 $('#llm-mask').addEventListener('click',e=>{if(e.target.id==='llm-mask')llmClose()});
 
 // ---------- 调用计划 ----------
@@ -782,7 +792,7 @@ function plan(){
 
 // ---------- 调 Monid：开始 → 浏览器轮询 → 取结果 ----------
 let D={yt:[],tt:[],ch:[],cm:[],rd:[],x:[],xhs:[],dy:[],runs:[]},busy=false,TOPICS=[],DEMO=false;
-const api=async(path,opt={})=>{const r=await fetch(path,{...opt,headers:{'Content-Type':'application/json',...(opt.headers||{})}});let j=null;try{j=await r.json()}catch{}return {status:r.status,j}};
+const api=async(path,opt={})=>{const mk=localStorage.getItem('vt-monid')||'';const r=await fetch(path,{...opt,headers:{'Content-Type':'application/json',...(mk?{'x-monid-key':mk}:{}),...(opt.headers||{})}});let j=null;try{j=await r.json()}catch{}return {status:r.status,j}};
 const OVERFLOW=['download_link','content_type','link_expires_at','file_expires_at'];
 let stopped=false;
 async function runMonid(provider,endpoint,input,purpose){

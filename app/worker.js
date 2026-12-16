@@ -151,7 +151,7 @@ export default {
       if (d.b64_json) return json({ url: 'data:image/png;base64,' + d.b64_json });
       return json({ error: '出图接口没返回图片' }, 502);
     }
-    const key = (env && env.MONID_KEY || '').trim();
+    const key = (req.headers.get('x-monid-key') || '').trim() || (env && env.MONID_KEY || '').trim();
     if (!key) return json({ error: '服务未配置' }, 503);
     const ip = req.headers.get('cf-connecting-ip') || 'unknown';
     if (url.pathname === '/api/start' && req.method === 'POST') {
